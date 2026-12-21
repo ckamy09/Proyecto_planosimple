@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exploradores del barrio: una aventura alrededor del Colegio Bulnes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', cursive, sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background:
+        radial-gradient(circle at 28% 8%, rgba(255, 250, 232, 0.72) 0%, rgba(255, 250, 232, 0) 42%),
+        linear-gradient(180deg, #b8e3fa 0%, #d4effd 52%, #eef8ff 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      color: #1e293b;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Botones 3D táctiles amigables para niños */
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-3d:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.22);
+    }
+    .btn-3d:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.12);
+    }
+
+    /* Manzana urbana del plano */
+    .city-block {
+      position: relative;
+      border-radius: 1.1rem;
+      background: #ffffff;
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .city-block:hover {
+      transform: scale(1.025);
+      border-color: #38bdf8;
+      box-shadow: 0 8px 18px rgba(2, 132, 199, 0.28);
+      z-index: 10;
+    }
+
+    .city-block.is-school {
+      border: 4px solid #f59e0b;
+      background: linear-gradient(180deg, #fffdf0 0%, #fef3c7 100%);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45), 0 8px 18px rgba(217, 119, 6, 0.28);
+    }
+
+    .city-block.is-school:hover {
+      border-color: #d97706;
+    }
+
+    .city-block.selected-correct {
+      border-color: #16a34a !important;
+      background: #dcfce7 !important;
+      animation: bounceCelebrate 0.55s ease;
+      box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.45), 0 8px 20px rgba(22, 163, 74, 0.35);
+      z-index: 15;
+    }
+
+    .city-block.selected-wrong {
+      border-color: #ef4444 !important;
+      animation: gentleShake 0.45s ease;
+    }
+
+    .city-block.highlight-ref {
+      border-color: #8b5cf6 !important;
+      box-shadow: 0 0 0 5px rgba(139, 92, 246, 0.4);
+    }
+
+    /* Asfalto y pasos peatonales estilo plano 2D limpio */
+    .road-grid-bg {
+      background-color: #64748b;
+      border: 2px solid #475569;
+    }
+
+    .road-lane-h {
+      border-top: 2px dashed rgba(255, 255, 255, 0.85);
+    }
+
+    .road-lane-v {
+      border-left: 2px dashed rgba(255, 255, 255, 0.85);
+    }
+
+    /* Autos estáticos distribuidos sobre las calles del plano */
+    .car-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .mini-car {
+      position: absolute;
+      border-radius: 5px;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.45);
+      border: 1.5px solid rgba(15, 23, 42, 0.55);
+      pointer-events: none;
+    }
+
+    .mini-car-h {
+      width: 24px;
+      height: 11px;
+      transform: translate(-50%, -50%);
+    }
+
+    .mini-car-v {
+      width: 11px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Parabrisas y faros */
+    .mini-car-h::before {
+      content: '';
+      position: absolute;
+      top: 1.5px;
+      bottom: 1.5px;
+      left: 6px;
+      right: 6px;
+      background: rgba(224, 242, 254, 0.9);
+      border-radius: 2px;
+    }
+
+    .mini-car-v::before {
+      content: '';
+      position: absolute;
+      left: 1.5px;
+      right: 1.5px;
+      top: 6px;
+      bottom: 6px;
+      background: rgba(224, 242, 254, 0.9);
+      border-radius: 2px;
+    }
+
+    /* Animaciones */
+    @keyframes bounceCelebrate {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.07); }
+      70% { transform: scale(0.98); }
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes floatExplorer {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .explorer-bob {
+      animation: floatExplorer 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      70% { transform: scale(1.18); opacity: 0; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    .pulse-ring {
+      animation: pulseRing 1.6s infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Estilos específicos del modo veredas en Nivel 5 */
+    .street-mode-board {
+      padding: 2.35rem !important;
+      background-color: #475569 !important;
+    }
+
+    .street-mode-grid {
+      gap: 3.1rem !important;
+    }
+
+    .street-mode-block {
+      border-width: 4px !important;
+      box-shadow:
+        0 0 0 11px #f5e9d3,
+        0 0 0 13px #d6c3a3,
+        0 6px 14px rgba(15, 23, 42, 0.34) !important;
+      min-height: 118px !important;
+      overflow: visible !important;
+    }
+
+    .street-mode-block.is-school {
+      box-shadow:
+        0 0 0 11px #f5e9d3,
+        0 0 0 13px #d6c3a3,
+        0 6px 16px rgba(217, 119, 6, 0.35) !important;
+    }
+
+    /* Marcador rojo de entrada anclado al borde/esquina de la tarjeta del edificio */
+    .card-entry-dot {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      background-color: #ef4444;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 2px 6px rgba(15, 23, 42, 0.45);
+      transform: translate(-50%, -50%);
+      z-index: 35;
+      pointer-events: none;
+      transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card-entry-dot.arrived {
+      background-color: #10b981;
+      transform: translate(-50%, -50%) scale(1.25);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.45), 0 2px 8px rgba(15, 23, 42, 0.5);
+    }
+
+    .street-explorer-avatar {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      transition: left 0.28s cubic-bezier(0.34, 1.25, 0.64, 1), top 0.28s cubic-bezier(0.34, 1.25, 0.64, 1);
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .street-explorer-avatar.with-mom-offset {
+      transform: translate(-50%, -88%);
+    }
+
+    .door-beacon {
+      animation: pulseRing 1.35s infinite;
+    }
+
+    .target-door-glow {
+      box-shadow:
+        0 0 0 11px #efe0c1,
+        0 0 0 14px rgba(16, 185, 129, 0.85),
+        0 0 20px rgba(16, 185, 129, 0.75) !important;
+      border-color: #059669 !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- FONDO DECORATIVO SUAVE DE CIELO Y NUBES CREMA ESTILO LIBRO DE CUENTOS -->
+  <div style="position: fixed; inset: 0; pointer-events: none; z-index: 0;" class="overflow-hidden" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" class="w-full h-full">
+      <defs>
+        <linearGradient id="skyBaseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#b6e2fa" />
+          <stop offset="48%" stop-color="#d2effc" />
+          <stop offset="82%" stop-color="#e8f6fe" />
+          <stop offset="100%" stop-color="#f7fbfe" />
+        </linearGradient>
+
+        <radialGradient id="warmSunGlow" cx="30%" cy="6%" r="34%">
+          <stop offset="0%" stop-color="#fff9e6" stop-opacity="0.72" />
+          <stop offset="55%" stop-color="#fff6dd" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="#b6e2fa" stop-opacity="0" />
+        </radialGradient>
+
+        <linearGradient id="cloudCreamGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="55%" stop-color="#fff7e8" />
+          <stop offset="100%" stop-color="#fce9cf" />
+        </linearGradient>
+
+        <linearGradient id="cloudBankBackGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fffdf8" />
+          <stop offset="65%" stop-color="#fff5e4" />
+          <stop offset="100%" stop-color="#fae4c8" />
+        </linearGradient>
+
+        <linearGradient id="cloudBankFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fffaf0" />
+          <stop offset="60%" stop-color="#fef1dd" />
+          <stop offset="100%" stop-color="#fbe4c6" />
+        </linearGradient>
+
+        <filter id="softEdge" x="-8%" y="-8%" width="116%" height="116%">
+          <feGaussianBlur stdDeviation="2.5" />
+        </filter>
+        <filter id="softBank" x="-8%" y="-8%" width="116%" height="116%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
+      </defs>
+
+      <!-- Cielo y resplandor cálido -->
+      <rect width="1440" height="900" fill="url(#skyBaseGrad)" />
+      <rect width="1440" height="900" fill="url(#warmSunGlow)" />
+
+      <!-- ========== NUBES FLOTANTES IZQUIERDA ========== -->
+      <g filter="url(#softEdge)">
+        <path d="M-40 245 C-40 198, -2 172, 42 184 C55 128, 132 118, 168 164 C198 152, 240 170, 248 205 C284 206, 306 230, 306 250 C342 252, 360 272, 344 282 L-40 282 Z" fill="url(#cloudCreamGrad)" />
+        <path d="M-25 268 C25 246, 95 258, 150 264 C205 252, 265 256, 322 275 L344 282 L-40 282 Z" fill="#f9e2c3" opacity="0.45" />
+        <path d="M325 148 C325 135, 346 128, 362 132 C372 95, 426 92, 444 122 C464 118, 486 128, 490 144 C512 146, 520 158, 504 162 L328 162 C318 162, 318 152, 325 148 Z" fill="url(#cloudCreamGrad)" />
+        <path d="M518 228 C518 218, 535 212, 548 216 C558 195, 590 194, 602 214 C616 212, 630 220, 628 230 L520 230 Z" fill="url(#cloudCreamGrad)" opacity="0.92" />
+        <path d="M262 372 C262 358, 282 350, 300 356 C315 318, 376 316, 396 350 C422 346, 444 358, 446 372 C466 374, 468 384, 452 386 L266 386 C256 386, 255 376, 262 372 Z" fill="url(#cloudCreamGrad)" opacity="0.95" />
+        <path d="M62 438 C62 426, 80 420, 92 424 C102 400, 134 398, 148 420 C166 418, 182 426, 182 438 C196 440, 198 448, 184 449 L64 449 C56 449, 55 442, 62 438 Z" fill="url(#cloudCreamGrad)" opacity="0.92" />
+      </g>
+
+      <!-- ========== NUBES FLOTANTES DERECHA ========== -->
+      <g filter="url(#softEdge)">
+        <path d="M1480 250 C1480 195, 1438 170, 1390 185 C1372 122, 1288 118, 1252 172 C1218 158, 1178 176, 1170 212 C1132 214, 1110 238, 1108 256 C1078 260, 1068 278, 1090 284 L1480 284 Z" fill="url(#cloudCreamGrad)" />
+        <path d="M1465 272 C1408 248, 1332 260, 1272 266 C1210 252, 1152 258, 1098 276 L1090 284 L1480 284 Z" fill="#f9e2c3" opacity="0.45" />
+        <path d="M902 152 C902 138, 926 130, 944 135 C958 96, 1018 94, 1038 128 C1060 124, 1084 134, 1088 150 C1110 154, 1114 166, 1096 168 L906 168 C894 168, 892 158, 902 152 Z" fill="url(#cloudCreamGrad)" />
+        <path d="M976 376 C976 364, 994 358, 1008 362 C1018 334, 1060 332, 1074 358 C1092 356, 1108 366, 1108 378 C1120 380, 1118 388, 1104 389 L978 389 C968 389, 968 380, 976 376 Z" fill="url(#cloudCreamGrad)" opacity="0.92" />
+        <path d="M1182 466 C1182 452, 1204 446, 1222 450 C1234 414, 1292 412, 1312 444 C1336 440, 1358 452, 1360 468 C1378 470, 1380 480, 1364 482 L1186 482 C1174 482, 1172 472, 1182 466 Z" fill="url(#cloudCreamGrad)" opacity="0.95" />
+      </g>
+
+      <!-- ========== COLCHÓN DE NUBES INFERIOR (CAPA TRASERA) ========== -->
+      <g filter="url(#softBank)" fill="url(#cloudBankBackGrad)">
+        <circle cx="-10" cy="645" r="140" />
+        <circle cx="110" cy="705" r="115" />
+        <circle cx="215" cy="740" r="105" />
+        <circle cx="345" cy="755" r="118" />
+        <circle cx="485" cy="795" r="95" />
+        <circle cx="620" cy="835" r="90" />
+        <circle cx="755" cy="845" r="88" />
+        <circle cx="890" cy="805" r="102" />
+        <circle cx="1015" cy="765" r="112" />
+        <circle cx="1145" cy="725" r="122" />
+        <circle cx="1275" cy="690" r="130" />
+        <circle cx="1410" cy="625" r="155" />
+      </g>
+
+      <!-- ========== COLCHÓN DE NUBES INFERIOR (CAPA FRONTAL CÁLIDA) ========== -->
+      <g filter="url(#softEdge)" fill="url(#cloudBankFrontGrad)">
+        <circle cx="-25" cy="795" r="145" />
+        <circle cx="135" cy="845" r="130" />
+        <circle cx="290" cy="855" r="125" />
+        <circle cx="450" cy="870" r="115" />
+        <circle cx="605" cy="890" r="105" />
+        <circle cx="760" cy="895" r="102" />
+        <circle cx="915" cy="875" r="112" />
+        <circle cx="1070" cy="850" r="125" />
+        <circle cx="1225" cy="830" r="135" />
+        <circle cx="1395" cy="785" r="155" />
+        <rect x="0" y="840" width="1440" height="70" fill="#fbe8ce" opacity="0.65" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- CONTENEDOR DE CONFETI CELEBRACIÓN -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- BARRA SUPERIOR CONSTANTE -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-4 border-sky-300 shadow-md px-3 py-2 sm:px-6">
+    <div class="max-w-[1480px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Identidad del juego -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-400 border-2 border-amber-600 flex items-center justify-center text-2xl shadow-sm">
+          🧭
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold text-sky-900 leading-tight">
+            Exploradores del barrio
+          </h1>
+          <p class="text-xs sm:text-sm font-bold text-amber-700 leading-none">
+            Aventura alrededor del Colegio Bulnes
+          </p>
+        </div>
+      </div>
+
+      <!-- Progreso y Estrellas -->
+      <div id="hud-stats" class="hidden flex-1 max-w-md mx-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-slate-700 mb-1">
+          <span id="hud-level-label">Nivel 1 de 5</span>
+          <span id="hud-step-label" class="text-sky-700">Progreso</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+          <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-500 rounded-full transition-all duration-500" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <!-- Controles globales y estrellas -->
+      <div class="flex items-center gap-2">
+        <div id="stars-badge" class="hidden sm:flex items-center gap-1 bg-amber-50 border-2 border-amber-300 px-3 py-1 rounded-2xl shadow-inner" title="Estrellas de Explorador ganadas">
+          <span class="text-lg">⭐</span>
+          <span id="stars-count" class="font-display font-bold text-amber-800 text-base">0 / 5</span>
+        </div>
+
+        <button id="btn-sound" onclick="toggleSound()" class="btn-3d bg-sky-100 hover:bg-sky-200 text-sky-800 border-2 border-sky-300 rounded-xl p-2 text-lg" title="Activar o silenciar sonidos" aria-label="Sonido">
+          🔊
+        </button>
+
+        <button id="btn-teacher-toggle" onclick="toggleTeacherBar()" class="hidden btn-3d bg-purple-100 hover:bg-purple-200 text-purple-800 border-2 border-purple-300 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1" title="Abrir o cerrar controles de salto de nivel">
+          👩‍🏫 <span class="hidden md:inline">Docente</span>
+        </button>
+
+        <button id="btn-back" onclick="goBack()" class="hidden btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1">
+          ⬅️ <span class="hidden md:inline">Regresar</span>
+        </button>
+
+        <button id="btn-restart" onclick="openRestartModal()" class="hidden btn-3d bg-rose-100 hover:bg-rose-200 text-rose-700 border-2 border-rose-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-extrabold flex items-center gap-1">
+          🔄 <span class="hidden md:inline">Reiniciar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BARRA DE MODO DOCENTE (Para saltar niveles y pasos rápidamente) -->
+  <div id="teacher-bar" class="hidden sticky top-[68px] z-30 bg-purple-900/95 backdrop-blur text-white border-b-4 border-purple-500 shadow-lg px-3 py-2">
+    <div class="max-w-[1480px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="font-display font-bold text-amber-300 mr-1">👩‍🏫 Modo Docente:</span>
+        <button onclick="teacherJumpTo(1, 'explore')" class="bg-white/15 hover:bg-white/30 px-2.5 py-1 rounded-lg font-extrabold transition">N1 Explorar</button>
+        <button onclick="teacherJumpTo(1, 'challenge')" class="bg-white/15 hover:bg-white/30 px-2.5 py-1 rounded-lg font-extrabold transition">N1 Desafíos</button>
+        <button onclick="teacherJumpTo(2)" class="bg-white/15 hover:bg-white/30 px-2.5 py-1 rounded-lg font-extrabold transition">Nivel 2</button>
+        <button onclick="teacherJumpTo(3)" class="bg-white/15 hover:bg-white/30 px-2.5 py-1 rounded-lg font-extrabold transition">Nivel 3</button>
+        <button onclick="teacherJumpTo(4)" class="bg-white/15 hover:bg-white/30 px-2.5 py-1 rounded-lg font-extrabold transition">Nivel 4</button>
+        <button onclick="teacherJumpTo(5)" class="bg-white/15 hover:bg-white/30 px-2.5 py-1 rounded-lg font-extrabold transition">Nivel 5</button>
+        <button onclick="teacherJumpFinal()" class="bg-amber-400 hover:bg-amber-300 text-amber-950 px-2.5 py-1 rounded-lg font-extrabold transition">🏆 Final</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="teacherStepDelta(-1)" class="bg-purple-700 hover:bg-purple-600 px-2 py-1 rounded-lg font-extrabold" title="Paso anterior">⏮ Paso</button>
+        <span id="teacher-step-info" class="font-bold text-purple-200 px-1">—</span>
+        <button onclick="teacherStepDelta(1)" class="bg-purple-700 hover:bg-purple-600 px-2 py-1 rounded-lg font-extrabold" title="Siguiente paso">Paso ⏭</button>
+        <button onclick="toggleTeacherBar()" class="bg-rose-500 hover:bg-rose-400 px-2 py-1 rounded-lg font-extrabold ml-1" title="Ocultar barra">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="relative z-10 flex-1 max-w-[1480px] w-full mx-auto p-3 sm:p-5 flex flex-col justify-center">
+
+    <!-- ==================== 1. PANTALLA DE BIENVENIDA ==================== -->
+    <section id="screen-welcome" class="pop-in max-w-4xl mx-auto w-full bg-white rounded-3xl border-4 border-sky-400 shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-sky-500 via-cyan-500 to-teal-500 px-6 py-4 text-white flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">
+          Historia, Geografía y Ciencias Sociales • 2° Básico
+        </span>
+        <span class="text-2xl">☀️🌊</span>
+      </div>
+
+      <div class="p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <!-- Ilustración / Imagen de portada editable en Visual Studio Code -->
+        <div class="md:col-span-5 flex flex-col items-center justify-center bg-gradient-to-b from-sky-100 to-amber-50 rounded-3xl p-5 border-4 border-amber-200 relative">
+          <!-- ============================================================
+               IMAGEN DE PORTADA:
+               Reemplaza "portada.png" por el nombre/ruta de tu archivo de imagen
+               (ejemplo: "img/portada.png" o "mi-imagen.jpg").
+               ============================================================ -->
+          <img
+            src="portada.png.webp"
+            alt="Exploradores del barrio - Colegio Bulnes"
+            class="w-full max-w-[260px] sm:max-w-[300px] h-auto rounded-2xl object-contain drop-shadow-md"
+          />
+          <span class="mt-2 bg-amber-200 text-amber-900 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full border border-amber-400">
+            📍 Punto de partida: Colegio Bulnes
+          </span>
+        </div>
+
+        <!-- Historia y botón Comenzar -->
+        <div class="md:col-span-7 space-y-4 text-center md:text-left">
+          <div class="inline-block bg-emerald-100 text-emerald-800 font-extrabold px-3.5 py-1 rounded-full text-sm border-2 border-emerald-300">
+            ¡Bienvenidos estudiantes!
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-slate-800 leading-tight">
+            Exploradores del barrio: una aventura alrededor del <span class="text-amber-600">Colegio Bulnes</span>
+          </h2>
+          <p class="text-base sm:text-lg text-slate-700 font-semibold leading-relaxed">
+            Eres parte del equipo de <strong>exploradores y exploradoras</strong> que estudian en el <strong>Colegio Bulnes</strong> y tienes la misión de conocer los lugares que rodean tu colegio.
+          </p>
+          <p class="text-base sm:text-lg text-slate-600 font-semibold leading-relaxed">
+            Para conseguir tu <strong>Insignia de Gran Exploración</strong>, deberás superar <strong>5 niveles</strong> leyendo el plano, usando puntos de referencia y viendo la simbología.
+          </p>
+
+          <div class="grid grid-cols-5 gap-2 pt-1">
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-xl p-2 text-center">
+              <div class="text-xl">🏘️</div>
+              <div class="text-[11px] font-extrabold text-sky-900">Nivel 1</div>
+            </div>
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-xl p-2 text-center">
+              <div class="text-xl">🔍</div>
+              <div class="text-[11px] font-extrabold text-amber-900">Nivel 2</div>
+            </div>
+            <div class="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-2 text-center">
+              <div class="text-xl">🧭</div>
+              <div class="text-[11px] font-extrabold text-emerald-900">Nivel 3</div>
+            </div>
+            <div class="bg-violet-50 border-2 border-violet-200 rounded-xl p-2 text-center">
+              <div class="text-xl">📍</div>
+              <div class="text-[11px] font-extrabold text-violet-900">Nivel 4</div>
+            </div>
+            <div class="bg-rose-50 border-2 border-rose-200 rounded-xl p-2 text-center">
+              <div class="text-xl">🚶</div>
+              <div class="text-[11px] font-extrabold text-rose-900">Nivel 5</div>
+            </div>
+          </div>
+
+          <div class="pt-3">
+            <button onclick="startGame()" class="btn-3d w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-display font-bold text-xl sm:text-2xl px-8 py-4 rounded-2xl border-2 border-emerald-700 flex items-center justify-center gap-3 mx-auto md:mx-0">
+              <span>🚀</span>
+              <span>Comenzar la aventura</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. ÁREA DE JUEGO (PLANO + PANEL INTERACTIVO) ==================== -->
+    <section id="screen-game" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA (8 cols): PLANO INTERACTIVO 3x3 DEL BARRIO -->
+      <div class="lg:col-span-8 bg-white rounded-3xl border-4 border-sky-400 shadow-xl p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">🗺️</span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-800">
+              Plano del barrio — Colegio Bulnes
+            </h2>
+          </div>
+        </div>
+
+        <div class="relative rounded-2xl p-2.5 sm:p-3.5 bg-gradient-to-b from-sky-200 via-sky-100 to-amber-100 border-2 border-sky-300">
+          <div class="flex justify-end items-center text-[11px] font-bold text-sky-800 mb-1.5 px-1">
+            <span>🏫 Punto de referencia central: Colegio Bulnes</span>
+          </div>
+
+          <!-- CUADRÍCULA DE CALLES Y 9 MANZANAS (3x3) -->
+          <div id="map-board" class="road-grid-bg rounded-2xl p-5 sm:p-6 relative shadow-inner overflow-hidden">
+            <!-- Líneas blancas discontinuas horizontales -->
+            <div class="pointer-events-none absolute inset-x-0 top-2 road-lane-h"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-2 road-lane-h"></div>
+            <div class="pointer-events-none absolute inset-x-0 top-1/3 road-lane-h"></div>
+            <div class="pointer-events-none absolute inset-x-0 top-2/3 road-lane-h"></div>
+
+            <!-- Líneas blancas discontinuas verticales -->
+            <div class="pointer-events-none absolute inset-y-0 left-2 road-lane-v"></div>
+            <div class="pointer-events-none absolute inset-y-0 right-2 road-lane-v"></div>
+            <div class="pointer-events-none absolute inset-y-0 left-1/3 road-lane-v"></div>
+            <div class="pointer-events-none absolute inset-y-0 left-2/3 road-lane-v"></div>
+
+            <!-- 6 autos coloridos estáticos distribuidos sobre las calles -->
+            <div class="car-layer" aria-hidden="true">
+              <div class="mini-car mini-car-h bg-rose-500" style="top: 8px; left: 22%;"></div>
+              <div class="mini-car mini-car-h bg-sky-500" style="top: 33.333%; left: 50%;"></div>
+              <div class="mini-car mini-car-h bg-emerald-500" style="top: 66.666%; left: 78%;"></div>
+              <div class="mini-car mini-car-v bg-amber-400" style="left: 8px; top: 50%;"></div>
+              <div class="mini-car mini-car-v bg-violet-500" style="left: 33.333%; top: 82%;"></div>
+              <div class="mini-car mini-car-v bg-orange-500" style="left: calc(100% - 8px); top: 20%;"></div>
+            </div>
+
+            <!-- Capa SVG de pasos de cebra, ruta trazada y avatar en calles (Nivel 5) -->
+            <svg id="street-overlay-svg" class="hidden pointer-events-none absolute inset-0 w-full h-full z-20" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="street-explorer-layer" class="hidden pointer-events-none absolute inset-0 z-30" aria-hidden="true"></div>
+
+            <!-- Contenedor de las 9 celdas -->
+            <div id="map-grid" class="relative z-10 grid grid-cols-3 gap-5 sm:gap-7"></div>
+          </div>
+
+          <div id="map-hint-bar" class="mt-2.5 text-center text-xs sm:text-sm font-extrabold text-slate-700 bg-white/90 rounded-xl py-1.5 px-3 border border-slate-200">
+            Haz clic sobre los establecimientos del plano para interactuar.
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA (4 cols): PANEL DE MISIÓN, CONTROLES Y LEYENDA -->
+      <div class="lg:col-span-4 flex flex-col gap-4">
+
+        <!-- TARJETA PRINCIPAL DEL DESAFÍO ACTUAL -->
+        <div class="bg-white rounded-3xl border-4 border-amber-400 shadow-xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="panel-level-badge" class="bg-amber-400 text-amber-950 font-display font-bold text-sm sm:text-base px-3.5 py-1 rounded-full border-2 border-amber-600 shadow-sm">
+              Nivel 1
+            </span>
+            <span id="panel-substep-badge" class="text-xs sm:text-sm font-extrabold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+              Paso 1 de 9
+            </span>
+          </div>
+
+          <h3 id="panel-title" class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">
+            Conozcamos nuestro barrio
+          </h3>
+          <div id="panel-prompt-box" class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 mb-3">
+            <p id="panel-prompt" class="text-base sm:text-lg font-extrabold text-sky-950 leading-snug">
+              Explora los 9 lugares del barrio haciendo clic sobre cada edificio en el plano.
+            </p>
+          </div>
+
+          <div id="panel-dynamic-area" class="space-y-3"></div>
+
+          <div id="feedback-box" class="hidden mt-4 rounded-2xl p-3.5 border-2 pop-in">
+            <div class="flex items-start gap-2.5">
+              <span id="feedback-icon" class="text-2xl leading-none">🌟</span>
+              <div class="flex-1">
+                <p id="feedback-title" class="font-display font-bold text-lg leading-tight"></p>
+                <p id="feedback-text" class="text-sm sm:text-base font-bold mt-1 leading-snug"></p>
+              </div>
+            </div>
+            <div id="feedback-action" class="mt-3 flex justify-end"></div>
+          </div>
+        </div>
+
+        <!-- LEYENDA PICTÓRICA SIEMPRE ACCESIBLE -->
+        <div id="legend-card" class="bg-white rounded-3xl border-4 border-emerald-400 shadow-lg p-3.5 sm:p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-display font-bold text-base sm:text-lg text-emerald-900 flex items-center gap-1.5">
+              <span>📋</span> Leyenda del plano
+            </h4>
+            <span class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              Simbología pictórica
+            </span>
+          </div>
+          <div id="legend-grid" class="grid grid-cols-3 gap-1.5 sm:gap-2 text-xs"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 3. PANTALLA FINAL DE VICTORIA ==================== -->
+    <section id="screen-final" class="hidden pop-in max-w-4xl mx-auto w-full bg-white rounded-3xl border-4 border-amber-400 shadow-2xl overflow-hidden text-center">
+      <div class="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 py-4 px-6 border-b-4 border-amber-600">
+        <h2 class="text-2xl sm:text-3xl font-bold text-amber-950">
+          🏆 ¡Misión Cumplida, Equipo Explorador! 🏆
+        </h2>
+      </div>
+
+      <div class="p-6 sm:p-10 space-y-6">
+        <!-- Insignia animada de Gran Explorador -->
+        <div class="flex justify-center">
+          <div class="relative inline-flex items-center justify-center explorer-bob">
+            <div class="absolute inset-0 rounded-full bg-amber-300 pulse-ring"></div>
+            <svg viewBox="0 0 180 180" class="w-40 h-40 sm:w-48 sm:h-48 relative z-10 drop-shadow-xl">
+              <polygon points="55,130 40,175 68,162 85,175 85,130" fill="#dc2626" stroke="#991b1b" stroke-width="2.5"/>
+              <polygon points="125,130 140,175 112,162 95,175 95,130" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2.5"/>
+              <circle cx="90" cy="85" r="64" fill="#f59e0b" stroke="#b45309" stroke-width="5"/>
+              <circle cx="90" cy="85" r="53" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
+              <polygon points="90,38 103,70 138,73 111,95 119,129 90,111 61,129 69,95 42,73 77,70" fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+              <circle cx="90" cy="85" r="14" fill="#ffffff" stroke="#b45309" stroke-width="2.5"/>
+              <text x="90" y="90" text-anchor="middle" font-size="15" font-weight="bold" fill="#b45309">CB</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="flex justify-center gap-2 sm:gap-3 text-3xl sm:text-4xl">
+          <span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span>
+        </div>
+
+        <div class="bg-amber-50 border-3 border-amber-300 rounded-3xl p-5 sm:p-6 max-w-2xl mx-auto shadow-inner">
+          <p class="text-lg sm:text-xl font-extrabold text-slate-800 leading-relaxed">
+            “¡Felicitaciones! Has completado tu aventura y ahora formas parte del gran equipo de exploradores y exploradoras del barrio del Colegio Bulnes. Aprendiste a localizar lugares, utilizar puntos de referencia, interpretar símbolos y orientarte en un plano”.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+          <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5">
+            <div class="text-2xl font-display font-bold text-sky-700" id="final-stars">5 / 5</div>
+            <div class="text-xs sm:text-sm font-extrabold text-sky-900">Estrellas obtenidas</div>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5">
+            <div class="text-2xl font-display font-bold text-emerald-700" id="final-challenges">31 / 31</div>
+            <div class="text-xs sm:text-sm font-extrabold text-emerald-900">Desafíos completados</div>
+          </div>
+          <div class="bg-violet-50 border-2 border-violet-200 rounded-2xl p-3.5">
+            <div class="text-2xl font-display font-bold text-violet-700" id="final-first-try">100%</div>
+            <div class="text-xs sm:text-sm font-extrabold text-violet-900">Aciertos a la primera</div>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button onclick="resetFullGame()" class="btn-3d bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-display font-bold text-xl px-8 py-4 rounded-2xl border-2 border-blue-700 inline-flex items-center gap-3">
+            <span>🔄</span>
+            <span>Jugar de nuevo</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE CONFIRMACIÓN PARA REINICIAR -->
+  <div id="restart-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pop-in bg-white rounded-3xl border-4 border-rose-400 max-w-md w-full p-6 text-center shadow-2xl">
+      <div class="text-4xl mb-2">🧭</div>
+      <h3 class="text-2xl font-bold text-slate-800 mb-2">¿Reiniciar la aventura?</h3>
+      <p class="text-base font-bold text-slate-600 mb-5">
+        Volverás al inicio del recorrido alrededor del Colegio Bulnes.
+      </p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeRestartModal()" class="btn-3d flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-3 px-4 rounded-2xl border-2 border-slate-400">
+          Cancelar
+        </button>
+        <button onclick="resetFullGame()" class="btn-3d flex-1 bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-3 px-4 rounded-2xl border-2 border-rose-700">
+          Sí, reiniciar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CELEBRACIÓN DE NIVEL COMPLETADO -->
+  <div id="level-complete-modal" class="hidden fixed inset-0 z-40 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pop-in bg-white rounded-3xl border-4 border-amber-400 max-w-md w-full p-6 text-center shadow-2xl">
+      <div class="text-5xl mb-2 explorer-bob">⭐</div>
+      <span class="inline-block bg-amber-100 text-amber-800 font-extrabold text-xs px-3 py-1 rounded-full border border-amber-300 mb-2">
+        ¡ESTRELLITA DESBLOQUEADA!
+      </span>
+      <h3 id="lvl-modal-title" class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
+        ¡Completaste el Nivel 1!
+      </h3>
+      <p id="lvl-modal-desc" class="text-base font-bold text-slate-600 mb-5">
+        ¡Muy bien! Has ganado una estrella por conocer los lugares de tu barrio.
+      </p>
+      <button onclick="proceedAfterLevelComplete()" class="btn-3d w-full bg-gradient-to-r from-emerald-500 to-green-600 text-white font-display font-bold text-xl py-3.5 px-6 rounded-2xl border-2 border-emerald-700">
+        Continuar aventura ➡️
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONTRASEÑA PARA MODO DOCENTE -->
+  <div id="teacher-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pop-in bg-white rounded-3xl border-4 border-purple-400 max-w-sm w-full p-6 text-center shadow-2xl">
+      <div class="text-4xl mb-2">👩‍🏫</div>
+      <h3 class="text-2xl font-bold text-purple-900 mb-1">Modo Docente</h3>
+      <p class="text-sm font-bold text-slate-600 mb-4">
+        Ingresa la contraseña para activar los controles de salto de nivel.
+      </p>
+      <form onsubmit="submitTeacherPassword(event)" class="space-y-3">
+        <input
+          id="teacher-password-input"
+          type="password"
+          autocomplete="off"
+          placeholder="Contraseña"
+          class="w-full px-4 py-3 rounded-2xl border-3 border-purple-200 focus:border-purple-500 focus:outline-none text-center font-bold text-lg text-slate-800"
+        />
+        <p id="teacher-password-error" class="hidden text-xs font-extrabold text-rose-600">
+          Contraseña incorrecta. Inténtalo de nuevo.
+        </p>
+        <div class="flex gap-2.5 pt-1">
+          <button type="button" onclick="closeTeacherAuthModal()" class="btn-3d flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 px-4 rounded-2xl border-2 border-slate-400">
+            Cancelar
+          </button>
+          <button type="submit" class="btn-3d flex-1 bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-2.5 px-4 rounded-2xl border-2 border-purple-800">
+            Entrar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. DATOS ESTRICTOS DEL PLANO (CUADRÍCULA 3x3 ALREDEDOR DEL COLEGIO BULNES)
+       Para cargar tus imágenes PNG en Visual Studio Code, escribe la ruta en
+       la propiedad imgSrc de cada edificio (ej: imgSrc: './farmacia.png').
+       ========================================================================= */
+    const PLACES = [
+      // Fila 0
+      {
+        id: 'farmacia',
+        row: 0,
+        col: 0,
+        name: 'Farmacia Cruz Verde',
+        shortName: 'Farmacia Cruz Verde',
+        symbolName: 'Medicamento',
+        symbolEmoji: `<svg viewBox="0 0 32 32" class="w-full h-full inline-block"><g transform="rotate(-35 16 16)"><rect x="5" y="10" width="22" height="12" rx="6" fill="#ffffff" stroke="#059669" stroke-width="2.2"/><path d="M16 10 L21 10 A6 6 0 0 1 21 22 L16 22 Z" fill="#10b981"/></g></svg>`,
+        description: 'Aquí puedes comprar medicamentos y remedios cuando alguien está enfermo.',
+        colorBg: 'bg-emerald-50',
+        colorBadge: 'bg-[#059669] text-white',
+        iconTint: 'bg-emerald-50 border-emerald-200',
+        imgSrc: './cruz_verde.png'
+      },
+      {
+        id: 'feria',
+        row: 0,
+        col: 1,
+        name: 'Feria Persa',
+        shortName: 'Feria Persa',
+        symbolName: 'Bolsa de compras',
+        symbolEmoji: '🛍️',
+        description: 'Aquí hay de todo un poco: sastres, joyerías, librerías, tiendas de mascotas, impresiones y cosas para cumpleaños o bautizos.',
+        colorBg: 'bg-orange-50',
+        colorBadge: 'bg-gradient-to-r from-[#0284c7] to-[#f97316] text-white',
+        iconTint: 'bg-sky-50 border-sky-200',
+        imgSrc: './feria.png'
+      },
+      {
+        id: 'bomberos',
+        row: 0,
+        col: 2,
+        name: 'Bomberos',
+        shortName: 'Bomberos',
+        symbolName: 'Camión de bomberos',
+        symbolEmoji: '🚒',
+        description: 'Aquí trabajan los voluntarios bomberos que apagan incendios y ayudan en emergencias.',
+        colorBg: 'bg-red-50',
+        colorBadge: 'bg-[#dc2626] text-white',
+        iconTint: 'bg-red-50 border-red-200',
+        imgSrc: './bomberos.png'
+      },
+
+      // Fila 1
+      {
+        id: 'centro_medico',
+        row: 1,
+        col: 0,
+        name: 'Centro Médico',
+        shortName: 'Centro Médico',
+        symbolName: 'Cruz médica',
+        symbolEmoji: `<svg viewBox="0 0 32 32" class="w-full h-full inline-block"><rect x="12" y="5" width="8" height="22" rx="1.5" fill="#ef4444"/><rect x="5" y="12" width="22" height="8" rx="1.5" fill="#ef4444"/></svg>`,
+        description: 'Aquí los doctores y enfermeras revisan y cuidan la salud de las personas.',
+        colorBg: 'bg-sky-50',
+        colorBadge: 'bg-[#0284c7] text-white',
+        iconTint: 'bg-indigo-50 border-indigo-200',
+        imgSrc: './red_salud.png'
+      },
+      {
+        id: 'colegio',
+        row: 1,
+        col: 1,
+        name: 'Colegio Bulnes',
+        shortName: 'Colegio Bulnes',
+        symbolName: 'Edificio escolar',
+        symbolEmoji: '🏫',
+        isCenterRef: true,
+        description: '¡Tu colegio! Está en el centro del plano y es nuestro punto de referencia principal para ubicarnos.',
+        colorBg: 'bg-amber-50',
+        colorBadge: 'bg-[#f59e0b] text-slate-900',
+        iconTint: 'bg-amber-100 border-amber-300',
+        imgSrc: './colegio_bulnes.png'
+      },
+      {
+        id: 'frutos_secos',
+        row: 1,
+        col: 2,
+        name: 'Tienda de Frutos Secos',
+        shortName: 'Tienda de Frutos Secos',
+        symbolName: 'Nueces',
+        symbolEmoji: '🥜',
+        description: 'Local donde venden ricas nueces, almendras, pasas y colaciones saludables.',
+        colorBg: 'bg-amber-50',
+        colorBadge: 'bg-[#b45309] text-white',
+        iconTint: 'bg-amber-50 border-amber-200',
+        imgSrc: './frutos_secos.png'
+      },
+
+      // Fila 2
+      {
+        id: 'hotel',
+        row: 2,
+        col: 0,
+        name: 'Hotel Pekín',
+        shortName: 'Hotel Pekín',
+        symbolName: 'Cama',
+        symbolEmoji: '🛏️',
+        description: 'Un edificio con habitaciones cómodas donde descansan los viajeros que visitan Iquique.',
+        colorBg: 'bg-indigo-50',
+        colorBadge: 'bg-[#475569] text-white',
+        iconTint: 'bg-slate-100 border-slate-200',
+        imgSrc: './hotel_pekin.png'
+      },
+      {
+        id: 'minimarket',
+        row: 2,
+        col: 1,
+        name: 'Almacén La Morena',
+        shortName: 'Almacén La Morena',
+        symbolName: 'Carrito de compras',
+        symbolEmoji: '🛒',
+        description: 'Almacén del barrio donde compramos pan, leche, jugos y alimentos para la casa. ¡También acá compras tu colación antes de entrar al colegio!',
+        colorBg: 'bg-teal-50',
+        colorBadge: 'bg-[#0d9488] text-white',
+        iconTint: 'bg-teal-50 border-teal-200',
+        imgSrc: './almacen.png'
+      },
+      {
+        id: 'taller_mecanico',
+        row: 2,
+        col: 2,
+        name: 'Taller Mecánico',
+        shortName: 'Taller Mecánico',
+        symbolName: 'Llave inglesa',
+        symbolEmoji: '🔧',
+        description: 'Aquí los mecánicos revisan y reparan los autos y vehículos cuando tienen una falla.',
+        colorBg: 'bg-slate-100',
+        colorBadge: 'bg-[#1e293b] text-white',
+        iconTint: 'bg-slate-100 border-slate-200',
+        imgSrc: './taller_mecanico.png'
+      }
+    ];
+
+    /* =========================================================================
+       2. BANCO DE PREGUNTAS Y MISIONES POR NIVEL
+       ========================================================================= */
+    const LEVEL_1_CHALLENGES = [
+      { prompt: 'Encuentra el Colegio Bulnes.', targetId: 'colegio', hint: 'Pista: El Colegio Bulnes está justo en el centro del plano y tiene la bandera de Chile.' },
+      { prompt: 'Selecciona la farmacia.', targetId: 'farmacia', hint: 'Pista: La Farmacia Cruz Verde es de color verde y blanco y está arriba a la izquierda.' },
+      { prompt: 'Encuentra el lugar donde trabajan los bomberos.', targetId: 'bomberos', hint: 'Pista: El cuartel de Bomberos es de color rojo y está en la esquina superior derecha.' },
+      { prompt: 'Selecciona el lugar donde reparan los autos.', targetId: 'taller_mecanico', hint: 'Pista: El Taller mecánico tiene una llave inglesa y está abajo a la derecha.' }
+    ];
+
+    const LEVEL_2_QUESTIONS = [
+      { prompt: '¿Qué lugar está arriba del Colegio Bulnes?', targetId: 'feria', refId: 'colegio', hint: 'Pista: Ubica el Colegio Bulnes en el centro y mira justo hacia arriba.' },
+      { prompt: '¿Qué lugar está debajo del Colegio Bulnes?', targetId: 'minimarket', refId: 'colegio', hint: 'Pista: Ubica el Colegio Bulnes en el centro y mira justo hacia abajo.' },
+      { prompt: '¿Qué lugar está a la izquierda del Colegio Bulnes?', targetId: 'centro_medico', refId: 'colegio', hint: 'Pista: Ubica el Colegio Bulnes en el centro y mira hacia el lado izquierdo.' },
+      { prompt: '¿Qué lugar está a la derecha del Colegio Bulnes?', targetId: 'frutos_secos', refId: 'colegio', hint: 'Pista: Ubica el Colegio Bulnes en el centro y mira hacia el lado derecho.' },
+      { prompt: '¿Qué lugar está entre la farmacia y bomberos?', targetId: 'feria', refId: 'farmacia', hint: 'Pista: Mira la fila de arriba, justo al medio entre la Farmacia Cruz Verde y Bomberos.' },
+      { prompt: '¿Qué lugar está entre el Hotel Pekín y el taller mecánico?', targetId: 'minimarket', refId: 'hotel', hint: 'Pista: Mira la fila de abajo, justo al medio entre el Hotel Pekín y el Taller mecánico.' },
+      { prompt: '¿Qué lugar está arriba del centro médico?', targetId: 'farmacia', refId: 'centro_medico', hint: 'Pista: Busca primero el Centro médico (izquierda) y sube una cuadra.' },
+      { prompt: '¿Qué lugar está debajo de la tienda de frutos secos?', targetId: 'taller_mecanico', refId: 'frutos_secos', hint: 'Pista: Busca la Tienda de frutos secos (derecha) y baja una cuadra.' },
+      { prompt: '¿Qué lugar está más cerca de la farmacia: el centro médico o el Hotel Pekín?', targetId: 'centro_medico', refId: 'farmacia', extraSuccess: '¡Así es! El Centro médico está a solo 1 cuadra debajo de la farmacia, mientras que el Hotel Pekín está a 2 cuadras.', hint: 'Pista: Cuenta las cuadras bajando desde la Farmacia Cruz Verde. El Centro médico está justo debajo.' },
+      { prompt: '¿Qué lugar está más lejos de la farmacia: el taller mecánico o la Feria Persa?', targetId: 'taller_mecanico', refId: 'farmacia', extraSuccess: '¡Muy bien! La Feria Persa está justo al lado de la farmacia, y el Taller mecánico está en la esquina opuesta.', hint: 'Pista: La Feria Persa está al lado de la farmacia. Busca el lugar que está en la esquina más lejana, abajo a la derecha.' }
+    ];
+
+    const LEVEL_3_QUESTIONS = [
+      { prompt: 'Quieres llegar a la Feria Persa. Está arriba del Colegio Bulnes. ¿Cuál es tu punto de referencia?', options: ['Colegio Bulnes', 'Feria Persa', 'Bomberos'], correctOption: 'Colegio Bulnes', highlightId: 'colegio', hint: 'Pista: El punto de referencia es el lugar conocido que usamos para ubicarnos ("está arriba del...").' },
+      { prompt: 'Quieres encontrar el taller mecánico. Está a la derecha del minimarket. ¿Qué lugar debes localizar?', options: ['Minimarket La Morena', 'Taller mecánico', 'Tienda de frutos secos'], correctOption: 'Taller mecánico', highlightId: 'taller_mecanico', hint: 'Pista: Lee la primera oración: "¿Qué lugar quieres encontrar?".' },
+      { prompt: 'Quieres llegar a la farmacia. Está arriba del centro médico. ¿Cuál es tu punto de referencia?', options: ['Farmacia Cruz Verde', 'Hotel Pekín', 'Centro médico'], correctOption: 'Centro médico', highlightId: 'centro_medico', hint: 'Pista: Nos dicen que la farmacia está arriba del centro médico. Ese es nuestro punto de referencia.' },
+      { prompt: 'Quieres encontrar el Hotel Pekín. Está a la izquierda del minimarket. ¿Qué lugar debes localizar?', options: ['Hotel Pekín', 'Minimarket La Morena', 'Centro médico'], correctOption: 'Hotel Pekín', highlightId: 'hotel', hint: 'Pista: El lugar que buscas localizar está a la izquierda del minimarket.' }
+    ];
+
+    const LEVEL_4_QUESTIONS = [
+      { prompt: '¿Qué lugar representa el símbolo de un medicamento?', targetId: 'farmacia', hint: 'Pista: Revisa la leyenda y busca el símbolo de la pastilla o medicamento.' },
+      { prompt: '¿Qué lugar representa la bolsa de compras?', targetId: 'feria', hint: 'Pista: En la leyenda, la bolsa de compras corresponde al lugar con muchos puestos y tiendas.' },
+      { prompt: '¿Qué lugar representa el camión de bomberos?', targetId: 'bomberos', hint: 'Pista: Busca el camión rojo en la leyenda del plano.' },
+      { prompt: '¿Qué lugar representa la cruz médica?', targetId: 'centro_medico', hint: 'Pista: Busca la cruz roja en la leyenda para saber qué edificio representa.' },
+      { prompt: '¿Qué lugar representa el edificio escolar?', targetId: 'colegio', hint: 'Pista: Es el punto central del plano donde estudian los exploradores y exploradoras.' },
+      { prompt: '¿Qué lugar representa las nueces?', targetId: 'frutos_secos', hint: 'Pista: Revisa la leyenda y busca el símbolo de nueces o frutos secos.' },
+      { prompt: '¿Qué lugar representa una cama?', targetId: 'hotel', hint: 'Pista: Mira en la leyenda dónde hay una cama para descansar.' },
+      { prompt: '¿Qué lugar representa el carrito de compras?', targetId: 'minimarket', hint: 'Pista: Consulta la leyenda: ¿qué negocio usa un carrito de compras?' },
+      { prompt: '¿Qué lugar representa la llave inglesa?', targetId: 'taller_mecanico', hint: 'Pista: En la leyenda, la llave inglesa corresponde al lugar donde reparan autos.' }
+    ];
+
+    const LEVEL_5_MISSIONS = [
+      {
+        type: 'move',
+        missionLabel: 'Misión 1 de 5',
+        title: 'Misión 1: José y su mamá van a la Farmacia',
+        prompt: 'Al salir de clases, José y su mamá pasaron a comprar un medicamento a la Farmacia Cruz Verde.',
+        withMom: true,
+        startSidewalk: { r: 5, c: 3 },
+        targetId: 'farmacia',
+        goalNode: { r: 2, c: 2 },
+        expectedSteps: 4,
+        hint: 'Pista: Desde la vereda del Colegio Bulnes, camina 3 pasos hacia ARRIBA (⬆️) por la vereda y luego 1 paso a la IZQUIERDA (⬅️) hasta el punto rojo de la Farmacia Cruz Verde.'
+      },
+      {
+        type: 'move',
+        missionLabel: 'Misión 2 de 5',
+        title: 'Misión 2: Luego fueron a la Feria Persa',
+        prompt: 'Luego José y su mamá fueron a comprar un disfraz a la Feria Persa.',
+        withMom: true,
+        startSidewalk: { r: 2, c: 2 },
+        targetId: 'feria',
+        goalNode: { r: 2, c: 4 },
+        expectedSteps: 2,
+        hint: 'Pista: Partiendo desde la Farmacia Cruz Verde, camina por la vereda hacia la DERECHA (➡️) hasta el punto rojo de la Feria Persa.'
+      },
+      {
+        type: 'move',
+        missionLabel: 'Misión 3 de 5',
+        title: 'Misión 3: Última compra de José',
+        prompt: 'Finalmente, la mamá de José se acordó de que tenía que comprar almendras y pistachos. ¿A dónde deben ir?',
+        withMom: true,
+        hideInstructionBox: true,
+        showSequenceSummary: true,
+        summaryTitle: 'Resumen del recorrido de José y su mamá',
+        summarySteps: [
+          '1️⃣ Farmacia Cruz Verde (medicamento)',
+          '2️⃣ Feria Persa (disfraz)',
+          '3️⃣ Tienda de Frutos Secos (almendras y pistachos)'
+        ],
+        startSidewalk: { r: 2, c: 4 },
+        targetId: 'frutos_secos',
+        goalNode: { r: 3, c: 8 },
+        expectedSteps: 5,
+        hint: 'Pista: Desde la Feria Persa, camina hacia la DERECHA (➡️) rodeando Bomberos y baja (⬇️) una esquina hasta el punto rojo correspondiente.'
+      },
+      {
+        type: 'move',
+        missionLabel: 'Misión 4 de 5',
+        title: 'Misión 4: Fernanda y su abuelo al Almacén La Morena',
+        prompt: 'Al salir del Colegio, Fernanda acompañó a su abuelo a comprar helados al Almacén La Morena, que está abajo del Colegio Bulnes.',
+        companionGroup: 'fernanda_abuelo',
+        startSidewalk: { r: 5, c: 4 },
+        targetId: 'minimarket',
+        goalNode: { r: 6, c: 4 },
+        expectedSteps: 1,
+        hint: 'Pista: Desde la vereda inferior del Colegio Bulnes, baja 1 paso (⬇️) hasta el punto rojo del Almacén La Morena.'
+      },
+      {
+        type: 'move',
+        missionLabel: 'Misión 5 de 5',
+        title: 'Misión 5: Última parada de Fernanda',
+        prompt: 'Finalmente, Fernanda y su abuelo pasaron a recoger el auto que habían dejado a reparar. ¿A dónde deben ir?',
+        companionGroup: 'fernanda_abuelo',
+        hideInstructionBox: true,
+        showSequenceSummary: true,
+        summaryTitle: 'Resumen del recorrido de Fernanda y su abuelo',
+        summarySteps: [
+          '1️⃣ Almacén La Morena (comprar helados)',
+          '2️⃣ Taller Mecánico (retirar el auto)'
+        ],
+        startSidewalk: { r: 6, c: 4 },
+        targetId: 'taller_mecanico',
+        goalNode: { r: 8, c: 8 },
+        expectedSteps: 6,
+        hint: 'Pista: Desde el Almacén La Morena, camina hacia la DERECHA (➡️) por la vereda hasta el punto rojo correspondiente.'
+      }
+    ];
+
+    /* Posición visual del punto rojo anclado al borde/esquina de cada tarjeta (Nivel 5) */
+    const CARD_ENTRY_STYLES = {
+      farmacia: 'left: 100%; top: 100%;',
+      feria: 'left: 50%; top: 100%;',
+      bomberos: 'left: 0%; top: 50%;',
+      centro_medico: 'left: 0%; top: 54%;',
+      frutos_secos: 'left: 100%; top: 0%;',
+      hotel: 'left: 100%; top: 38%;',
+      minimarket: 'left: 50%; top: 0%;',
+      taller_mecanico: 'left: 100%; top: 100%;'
+    };
+
+    const SIDEWALK_GRID_COORDS = [
+      3.5,  15.6, 27.7,
+      37.9, 50.0, 62.1,
+      72.3, 84.4, 96.5
+    ];
+
+    const ENTRY_SIDEWALK_NODES = {
+      farmacia: { r: 2, c: 2 },
+      feria: { r: 2, c: 4 },
+      bomberos: { r: 1, c: 6 },
+      centro_medico: { r: 4, c: 0 },
+      frutos_secos: { r: 3, c: 8 },
+      hotel: { r: 7, c: 2 },
+      minimarket: { r: 6, c: 4 },
+      taller_mecanico: { r: 8, c: 8 }
+    };
+
+    function isWalkableSidewalkNode(r, c) {
+      if (r < 0 || r > 8 || c < 0 || c > 8) return false;
+      const isBuildingCenterRow = (r === 1 || r === 4 || r === 7);
+      const isBuildingCenterCol = (c === 1 || c === 4 || c === 7);
+      return !(isBuildingCenterRow && isBuildingCenterCol);
+    }
+
+    function isValidOrthogonalSidewalkMove(from, to) {
+      const dr = Math.abs(to.r - from.r);
+      const dc = Math.abs(to.c - from.c);
+      if (dr + dc !== 1) return false;
+      return isWalkableSidewalkNode(to.r, to.c);
+    }
+
+    function getSidewalkLabel(r, c) {
+      const exactLabels = {
+        '2,2': 'Vereda esquina inferior derecha de Farmacia Cruz Verde',
+        '2,4': 'Entrada de Feria Persa (vereda inferior central)',
+        '1,6': 'Entrada de Bomberos (vereda izquierda central)',
+        '4,0': 'Entrada de Centro Médico (vereda izquierda central)',
+        '3,8': 'Entrada de Tienda de Frutos Secos (esquina superior derecha)',
+        '5,3': 'Vereda esquina inferior izquierda del Colegio Bulnes',
+        '5,4': 'Vereda de entrada del Colegio Bulnes',
+        '6,3': 'Vereda esquina superior izquierda de Almacén La Morena',
+        '6,4': 'Entrada de Almacén La Morena (vereda superior central)',
+        '7,2': 'Entrada de Hotel Pekín (vereda derecha frente a Almacén La Morena)',
+        '8,8': 'Entrada de Taller Mecánico (esquina inferior derecha)'
+      };
+      if (exactLabels[`${r},${c}`]) return exactLabels[`${r},${c}`];
+
+      const rowZone = r <= 2 ? 'norte' : (r <= 5 ? 'centro' : 'sur');
+      const colZone = c <= 2 ? 'izquierda' : (c <= 5 ? 'central' : 'derecha');
+      return `Vereda sector ${rowZone} ${colZone}`;
+    }
+
+    /* =========================================================================
+       3. ESTADO GLOBAL DEL VIDEOJUEGO
+       ========================================================================= */
+    const TEACHER_MODE_ENABLED = true;
+    const TEACHER_PASSWORD = 'profe';
+
+    const state = {
+      screen: 'welcome',
+      soundEnabled: true,
+      teacherUnlocked: false,
+      level: 1,
+      l1Phase: 'explore',
+      exploredIds: new Set(),
+      selectedExploreId: null,
+      stepIndex: 0,
+      starsEarned: 0,
+      completedLevels: new Set(),
+      totalChallenges: 31,
+      completedCount: 0,
+      firstTryCount: 0,
+      hadMistakeOnCurrent: false,
+      awaitingNext: false,
+      explorerPos: { row: 1, col: 1 },
+      explorerPath: [{ row: 1, col: 1 }],
+      explorerFacing: 'up',
+      streetPos: { r: 4, c: 2 },
+      streetPath: [{ r: 4, c: 2 }],
+      arrivedTargetId: null
+    };
+
+    const POSITIVE_MESSAGES = [
+      '¡Excelente!',
+      '¡Encontraste el lugar!',
+      '¡Muy bien, qué gran trabajo!',
+      '¡Genial, lo lograste!'
+    ];
+
+    function getRandomPositive() {
+      return POSITIVE_MESSAGES[Math.floor(Math.random() * POSITIVE_MESSAGES.length)];
+    }
+
+    function getPlaceById(id) {
+      return PLACES.find(p => p.id === id);
+    }
+
+    function getPlaceAt(row, col) {
+      return PLACES.find(p => p.row === row && p.col === col);
+    }
+
+    /* =========================================================================
+       4. MOTOR DE AUDIO SINTETIZADO (WEB AUDIO API SIN ARCHIVOS EXTERNOS)
+       ========================================================================= */
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Desbloquear audio desde la primera interacción del usuario
+    ['pointerdown', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, () => {
+        if (state.soundEnabled) initAudio();
+      }, { once: true, passive: true });
+    });
+
+    function playTone(freq, duration = 0.14, type = 'sine', delay = 0, volume = 0.14) {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function sfxClick() { playTone(520, 0.08, 'triangle', 0, 0.1); }
+    function sfxSuccess() {
+      playTone(523.25, 0.12, 'triangle', 0, 0.2);
+      playTone(659.25, 0.12, 'triangle', 0.09, 0.22);
+      playTone(783.99, 0.16, 'triangle', 0.18, 0.24);
+      playTone(1046.5, 0.28, 'triangle', 0.27, 0.22);
+      playTone(1318.5, 0.3, 'sine', 0.27, 0.1);
+    }
+    function sfxGentleTryAgain() {
+      playTone(392.0, 0.14, 'triangle', 0, 0.18);
+      playTone(311.13, 0.22, 'triangle', 0.13, 0.18);
+      playTone(196.0, 0.18, 'sine', 0.13, 0.1);
+    }
+    function sfxLevelStar() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.18, 'triangle', i * 0.11, 0.18));
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
+      if (state.soundEnabled) sfxClick();
+    }
+
+    /* =========================================================================
+       5. CONFETI ANIMADO EN CANVAS
+       ========================================================================= */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti(count = 55) {
+      const colors = ['#facc15', '#38bdf8', '#4ade80', '#f472b6', '#fb923c', '#a78bfa'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -15 - Math.random() * 80,
+          w: 8 + Math.random() * 7,
+          h: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate(p.rot);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter(p => p.y < confettiCanvas.height + 30);
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+      }
+    }
+
+    /* =========================================================================
+       6. RENDERIZADO DE LA LEYENDA Y DEL PLANO INTERACTIVO 3x3
+       ========================================================================= */
+    function renderLegend() {
+      const legendGrid = document.getElementById('legend-grid');
+      const hidePlaceNames = state.level === 2;
+      legendGrid.innerHTML = PLACES.map(place => `
+        <div class="flex items-center ${hidePlaceNames ? 'justify-center flex-col text-center' : 'gap-1.5'} bg-slate-50 border border-slate-200 rounded-xl p-1.5" title="${hidePlaceNames ? place.symbolName : `${place.symbolName}: ${place.name}`}">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 inline-flex items-center justify-center text-lg sm:text-xl leading-none flex-shrink-0">${place.symbolEmoji}</span>
+          <div class="min-w-0">
+            ${hidePlaceNames
+              ? `<div class="text-[10px] text-slate-600 font-bold truncate leading-tight mt-0.5">${place.symbolName}</div>`
+              : `<div class="font-extrabold text-slate-800 truncate leading-tight text-[11px]">${place.shortName}</div>
+                 <div class="text-[10px] text-slate-500 font-bold truncate leading-tight">${place.symbolName}</div>`
+            }
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMap(options = {}) {
+      const { correctId = null, wrongId = null, highlightId = null, showExplorer = false } = options;
+      const board = document.getElementById('map-board');
+      const grid = document.getElementById('map-grid');
+      const svgOverlay = document.getElementById('street-overlay-svg');
+      const avatarLayer = document.getElementById('street-explorer-layer');
+      const isStreetMode = state.level === 5 && showExplorer;
+
+      // Aplicar SIEMPRE las veredas gruesas crema/arena y el fondo amplio en los 5 niveles
+      board.classList.add('street-mode-board');
+      grid.classList.add('street-mode-grid');
+
+      // Mostrar SIEMPRE la capa SVG de pasos de cebra interiores en todos los niveles
+      svgOverlay.classList.remove('hidden');
+
+      if (isStreetMode) {
+        avatarLayer.classList.remove('hidden');
+      } else {
+        avatarLayer.classList.add('hidden');
+        avatarLayer.innerHTML = '';
+      }
+
+      grid.innerHTML = '';
+
+      PLACES.forEach(place => {
+        const isSchool = place.id === 'colegio';
+        const isExplored = state.level === 1 && state.l1Phase === 'explore' && state.exploredIds.has(place.id);
+        const isArrivedTarget = isStreetMode && state.arrivedTargetId === place.id;
+
+        const block = document.createElement('div');
+        block.id = `block-${place.id}`;
+        block.className = [
+          'city-block street-mode-block p-2 sm:p-2.5 flex flex-col justify-between min-h-[132px] sm:min-h-[154px]',
+          isSchool ? 'is-school' : '',
+          correctId === place.id ? 'selected-correct' : '',
+          wrongId === place.id ? 'selected-wrong' : '',
+          highlightId === place.id ? 'highlight-ref' : '',
+          isArrivedTarget ? 'target-door-glow' : ''
+        ].join(' ');
+
+        block.setAttribute('role', 'button');
+        block.setAttribute('tabindex', '0');
+        block.setAttribute('aria-label', place.name);
+        block.onclick = () => handleMapClick(place.id);
+        block.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleMapClick(place.id);
+          }
+        };
+
+        const topBadge = `
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            ${state.level === 2 ? `<span class="inline-flex w-7 h-7" aria-hidden="true"></span>` : `
+            <span class="inline-flex items-center justify-center w-7 h-7 p-0.5 rounded-lg border shadow-xs text-base ${place.iconTint || 'bg-white border-slate-200'}" title="${place.symbolName}">
+              ${place.symbolEmoji}
+            </span>
+            `}
+            ${isExplored ? `<span class="text-xs font-extrabold bg-emerald-500 text-white px-1.5 py-0.5 rounded-full">✓</span>` : ''}
+            ${isArrivedTarget ? `<span class="text-[10px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full shadow">🚪 ¡Llegaste!</span>` : ''}
+          </div>
+        `;
+
+        // Si place.imgSrc tiene texto, renderiza la imagen PNG; si está vacío, deja un espacio reservado limpio
+        const hasImage = typeof place.imgSrc === 'string' && place.imgSrc.trim() !== '';
+        const buildingVisual = hasImage
+          ? `<div class="my-auto flex items-center justify-center w-full h-16 sm:h-20">
+               <img src="${place.imgSrc}" alt="${place.name}" class="max-h-full max-w-full object-contain" />
+             </div>`
+          : `<div class="my-auto flex items-center justify-center w-full h-16 sm:h-20 rounded-xl border-2 border-dashed border-slate-200 bg-white/60" aria-hidden="true"></div>`;
+
+        const nameLabel = `
+          <div class="mt-1 text-center">
+            <span class="block w-full text-[11px] sm:text-xs font-extrabold leading-tight px-2 py-1.5 rounded-full ${place.colorBadge} shadow-xs">
+              ${place.name}
+            </span>
+          </div>
+        `;
+        const entryDotHtml = (isStreetMode && CARD_ENTRY_STYLES[place.id])
+          ? `<span class="card-entry-dot ${isArrivedTarget ? 'arrived' : ''}" style="${CARD_ENTRY_STYLES[place.id]}" aria-hidden="true"></span>`
+          : '';
+
+        block.innerHTML = topBadge + buildingVisual + nameLabel + entryDotHtml;
+        grid.appendChild(block);
+      });
+
+      renderStreetOverlay(isStreetMode);
+      requestAnimationFrame(() => renderStreetOverlay(isStreetMode));
+    }
+
+    function renderStreetOverlay(showPathAndAvatar = false) {
+      const board = document.getElementById('map-board');
+      const svg = document.getElementById('street-overlay-svg');
+      const avatarLayer = document.getElementById('street-explorer-layer');
+      if (!board || !svg || !avatarLayer) return;
+
+      const boardRect = board.getBoundingClientRect();
+      const boardW = boardRect.width || 1;
+      const boardH = boardRect.height || 1;
+
+      svg.setAttribute('viewBox', `0 0 ${boardW} ${boardH}`);
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+      let svgHtml = '';
+
+      const SIDEWALK_OUTER = 13;
+      const MARGIN = 6;
+      const getRect = (r, c) => {
+        const place = PLACES.find(p => p.row === r && p.col === c);
+        if (!place) return null;
+        const el = document.getElementById(`block-${place.id}`);
+        if (!el) return null;
+        const br = el.getBoundingClientRect();
+        return {
+          left: (br.left - boardRect.left) - SIDEWALK_OUTER,
+          right: (br.right - boardRect.left) + SIDEWALK_OUTER,
+          top: (br.top - boardRect.top) - SIDEWALK_OUTER,
+          bottom: (br.bottom - boardRect.top) + SIDEWALK_OUTER
+        };
+      };
+
+      const blocks = [
+        [getRect(0, 0), getRect(0, 1), getRect(0, 2)],
+        [getRect(1, 0), getRect(1, 1), getRect(1, 2)],
+        [getRect(2, 0), getRect(2, 1), getRect(2, 2)]
+      ];
+
+      const drawHorizontalCrosswalk = (cx, cy, roadW, blockLen = 14) => {
+        const stripeCount = 4;
+        const gap = 3;
+        const usableW = Math.max(12, roadW - 4);
+        const stripeW = (usableW - gap * (stripeCount - 1)) / stripeCount;
+        const x0 = cx - usableW / 2;
+        const y0 = cy - blockLen / 2;
+        let out = `<rect x="${x0 - 2}" y="${y0 - 2}" width="${usableW + 4}" height="${blockLen + 4}" rx="1.5" fill="#475569" />`;
+        for (let i = 0; i < stripeCount; i++) {
+          out += `<rect x="${x0 + i * (stripeW + gap)}" y="${y0}" width="${stripeW}" height="${blockLen}" rx="1" fill="#ffffff" opacity="0.95" />`;
+        }
+        return out;
+      };
+
+      const drawVerticalCrosswalk = (cx, cy, roadH, blockLen = 14) => {
+        const stripeCount = 4;
+        const gap = 3;
+        const usableH = Math.max(12, roadH - 4);
+        const stripeH = (usableH - gap * (stripeCount - 1)) / stripeCount;
+        const x0 = cx - blockLen / 2;
+        const y0 = cy - usableH / 2;
+        let out = `<rect x="${x0 - 2}" y="${y0 - 2}" width="${blockLen + 4}" height="${usableH + 4}" rx="1.5" fill="#475569" />`;
+        for (let i = 0; i < stripeCount; i++) {
+          out += `<rect x="${x0}" y="${y0 + i * (stripeH + gap)}" width="${blockLen}" height="${stripeH}" rx="1" fill="#ffffff" opacity="0.95" />`;
+        }
+        return out;
+      };
+
+      const validBlocks = blocks.every(row => row.every(Boolean));
+      if (validBlocks) {
+        const cwLen = 12;
+        for (let ir = 0; ir < 2; ir++) {
+          for (let ic = 0; ic < 2; ic++) {
+            const tl = blocks[ir][ic];
+            const tr = blocks[ir][ic + 1];
+            const bl = blocks[ir + 1][ic];
+
+            const vRoadLeft = tl.right;
+            const vRoadRight = tr.left;
+            const vRoadW = Math.max(16, vRoadRight - vRoadLeft);
+            const vCenterX = (vRoadLeft + vRoadRight) / 2;
+
+            const hRoadTop = tl.bottom;
+            const hRoadBottom = bl.top;
+            const hRoadH = Math.max(16, hRoadBottom - hRoadTop);
+            const hCenterY = (hRoadTop + hRoadBottom) / 2;
+
+            svgHtml += drawHorizontalCrosswalk(vCenterX, hRoadTop - MARGIN - cwLen / 2, vRoadW, cwLen);
+            svgHtml += drawHorizontalCrosswalk(vCenterX, hRoadBottom + MARGIN + cwLen / 2, vRoadW, cwLen);
+            svgHtml += drawVerticalCrosswalk(vRoadLeft - MARGIN - cwLen / 2, hCenterY, hRoadH, cwLen);
+            svgHtml += drawVerticalCrosswalk(vRoadRight + MARGIN + cwLen / 2, hCenterY, hRoadH, cwLen);
+          }
+        }
+      }
+
+      if (showPathAndAvatar && state.streetPath.length > 1) {
+        const pts = state.streetPath
+          .map(p => `${(SIDEWALK_GRID_COORDS[p.c] / 100) * boardW},${(SIDEWALK_GRID_COORDS[p.r] / 100) * boardH}`)
+          .join(' ');
+        svgHtml += `
+          <polyline points="${pts}" fill="none" stroke="#facc15" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.96" />
+          <polyline points="${pts}" fill="none" stroke="#0284c7" stroke-width="3" stroke-dasharray="6,6" stroke-linecap="round" stroke-linejoin="round" />
+        `;
+      }
+
+      if (showPathAndAvatar) {
+        state.streetPath.forEach((p, idx) => {
+          if (idx < state.streetPath.length - 1) {
+            const px = (SIDEWALK_GRID_COORDS[p.c] / 100) * boardW;
+            const py = (SIDEWALK_GRID_COORDS[p.r] / 100) * boardH;
+            svgHtml += `<circle cx="${px}" cy="${py}" r="3.5" fill="#facc15" stroke="#b45309" stroke-width="1.2" />`;
+          }
+        });
+      }
+
+      svg.innerHTML = svgHtml;
+
+      if (!showPathAndAvatar) {
+        avatarLayer.innerHTML = '';
+        return;
+      }
+
+      const leftPct = SIDEWALK_GRID_COORDS[state.streetPos.c];
+      const topPct = SIDEWALK_GRID_COORDS[state.streetPos.r];
+      const arrowDir = state.explorerFacing === 'up' ? '⬆️' :
+                       state.explorerFacing === 'down' ? '⬇️' :
+                       state.explorerFacing === 'left' ? '⬅️' : '➡️';
+      const currentMission = LEVEL_5_MISSIONS[state.stepIndex];
+      const showMom = state.level === 5 && currentMission && currentMission.withMom;
+      const showFernandaAbuelo = state.level === 5 && currentMission && currentMission.companionGroup === 'fernanda_abuelo';
+      const hasCompanion = showMom || showFernandaAbuelo;
+
+      avatarLayer.innerHTML = `
+        <div class="street-explorer-avatar ${hasCompanion ? 'with-mom-offset' : ''} flex flex-col items-center" style="left: ${leftPct}%; top: ${topPct}%;">
+          <div class="bg-amber-300 border-2 border-amber-600 rounded-full px-1.5 py-0.2 text-[10px] font-extrabold text-amber-950 shadow -mb-1 whitespace-nowrap">
+            ${arrowDir}
+          </div>
+          <div class="flex items-center -space-x-1.5">
+            ${showFernandaAbuelo ? `
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-fuchsia-50 border-3 border-fuchsia-500 shadow-lg flex items-center justify-center text-xl z-10" title="Fernanda">
+                👧
+              </div>
+              <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-50 border-2 border-amber-500 shadow-md flex items-center justify-center text-lg" title="Abuelo de Fernanda">
+                👴
+              </div>
+            ` : `
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border-3 border-sky-600 shadow-lg flex items-center justify-center text-xl z-10">
+                🧒
+              </div>
+              ${showMom ? `
+                <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-rose-50 border-2 border-rose-400 shadow-md flex items-center justify-center text-lg" title="Mamá acompañando">
+                  👩
+                </div>
+              ` : ''}
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.screen === 'game') {
+        renderStreetOverlay(state.level === 5);
+      }
+    });
+
+    /* =========================================================================
+       7. CONTROL DE FLUJO Y PANTALLAS
+       ========================================================================= */
+    function startGame() {
+      sfxClick();
+      state.screen = 'game';
+      state.level = 1;
+      state.l1Phase = 'explore';
+      state.exploredIds = new Set();
+      state.selectedExploreId = null;
+      state.stepIndex = 0;
+      state.starsEarned = 0;
+      state.completedLevels = new Set();
+      state.completedCount = 0;
+      state.firstTryCount = 0;
+      state.hadMistakeOnCurrent = false;
+      state.awaitingNext = false;
+
+      document.getElementById('screen-welcome').classList.add('hidden');
+      document.getElementById('screen-final').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+
+      document.getElementById('hud-stats').classList.remove('hidden');
+      document.getElementById('stars-badge').classList.remove('hidden');
+      document.getElementById('btn-back').classList.remove('hidden');
+      document.getElementById('btn-restart').classList.remove('hidden');
+
+      renderLegend();
+      renderCurrentStep();
+    }
+
+    function openRestartModal() { sfxClick(); document.getElementById('restart-modal').classList.remove('hidden'); }
+    function closeRestartModal() { sfxClick(); document.getElementById('restart-modal').classList.add('hidden'); }
+    function resetFullGame() {
+      closeRestartModal();
+      document.getElementById('level-complete-modal').classList.add('hidden');
+      startGame();
+    }
+
+    function updateHUD() {
+      document.getElementById('stars-count').textContent = `${state.starsEarned} / 5`;
+      document.getElementById('hud-level-label').textContent = `Nivel ${state.level} de 5`;
+
+      let stepText = '';
+      let pct = 0;
+      if (state.level === 1) {
+        if (state.l1Phase === 'explore') {
+          stepText = `Explorados: ${state.exploredIds.size} / 9`;
+          pct = Math.round((state.exploredIds.size / 9) * 12);
+        } else {
+          stepText = `Desafío ${state.stepIndex + 1} de ${LEVEL_1_CHALLENGES.length}`;
+          pct = 12 + Math.round(((state.stepIndex + 1) / LEVEL_1_CHALLENGES.length) * 8);
+        }
+      } else if (state.level === 2) {
+        stepText = `Símbolo ${state.stepIndex + 1} de ${LEVEL_4_QUESTIONS.length}`;
+        pct = 20 + Math.round(((state.stepIndex + 1) / LEVEL_4_QUESTIONS.length) * 20);
+      } else if (state.level === 3) {
+        stepText = `Pregunta ${state.stepIndex + 1} de ${LEVEL_2_QUESTIONS.length}`;
+        pct = 40 + Math.round(((state.stepIndex + 1) / LEVEL_2_QUESTIONS.length) * 20);
+      } else if (state.level === 4) {
+        stepText = `Pregunta ${state.stepIndex + 1} de ${LEVEL_3_QUESTIONS.length}`;
+        pct = 60 + Math.round(((state.stepIndex + 1) / LEVEL_3_QUESTIONS.length) * 20);
+      } else if (state.level === 5) {
+        stepText = `Misión ${state.stepIndex + 1} de ${LEVEL_5_MISSIONS.length}`;
+        pct = 80 + Math.round(((state.stepIndex + 1) / LEVEL_5_MISSIONS.length) * 20);
+      }
+
+      document.getElementById('hud-step-label').textContent = stepText;
+      document.getElementById('hud-progress-bar').style.width = `${Math.min(100, Math.max(6, pct))}%`;
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedback-box').classList.add('hidden');
+      state.awaitingNext = false;
+    }
+
+    function showSuccessFeedback(message, onNextCallback) {
+      sfxSuccess();
+      launchConfetti(35);
+      if (!state.hadMistakeOnCurrent) state.firstTryCount++;
+      state.completedCount++;
+      state.awaitingNext = true;
+
+      const box = document.getElementById('feedback-box');
+      box.className = 'mt-4 rounded-2xl p-4 border-3 border-emerald-500 bg-emerald-50 pop-in';
+      document.getElementById('feedback-icon').textContent = '🎉';
+      document.getElementById('feedback-title').className = 'font-display font-bold text-xl text-emerald-800';
+      document.getElementById('feedback-title').textContent = getRandomPositive();
+      document.getElementById('feedback-text').className = 'text-sm sm:text-base font-bold text-emerald-900 mt-1';
+      document.getElementById('feedback-text').textContent = message;
+
+      const actionDiv = document.getElementById('feedback-action');
+      actionDiv.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.className = 'btn-3d bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-base sm:text-lg px-6 py-2.5 rounded-xl border-2 border-emerald-800';
+      btn.textContent = 'Siguiente ➡️';
+      btn.onclick = () => { sfxClick(); onNextCallback(); };
+      actionDiv.appendChild(btn);
+    }
+
+    function showHintFeedback(hintText) {
+      sfxGentleTryAgain();
+      state.hadMistakeOnCurrent = true;
+
+      const box = document.getElementById('feedback-box');
+      box.className = 'mt-4 rounded-2xl p-4 border-3 border-amber-400 bg-amber-50 pop-in';
+      document.getElementById('feedback-icon').textContent = '💡';
+      document.getElementById('feedback-title').className = 'font-display font-bold text-lg text-amber-900';
+      document.getElementById('feedback-title').textContent = '¡Inténtalo otra vez!';
+      document.getElementById('feedback-text').className = 'text-sm sm:text-base font-bold text-amber-950 mt-1';
+      document.getElementById('feedback-text').textContent = hintText;
+      document.getElementById('feedback-action').innerHTML = '';
+    }
+
+    /* =========================================================================
+       8. RENDERIZADO DE CADA NIVEL Y DESAFÍO (1 A 5)
+       ========================================================================= */
+    function renderCurrentStep() {
+      hideFeedback();
+      state.hadMistakeOnCurrent = false;
+      updateHUD();
+      renderLegend();
+
+      const levelBadge = document.getElementById('panel-level-badge');
+      const substepBadge = document.getElementById('panel-substep-badge');
+      const titleEl = document.getElementById('panel-title');
+      const promptEl = document.getElementById('panel-prompt');
+      const dynamicArea = document.getElementById('panel-dynamic-area');
+      const mapHintBar = document.getElementById('map-hint-bar');
+      dynamicArea.innerHTML = '';
+
+      if (state.level === 1) {
+        levelBadge.textContent = 'Nivel 1 • Exploración';
+        titleEl.textContent = 'Conozcamos nuestro barrio';
+
+        if (state.l1Phase === 'explore') {
+          substepBadge.textContent = `Lugares conocidos: ${state.exploredIds.size} / 9`;
+          promptEl.textContent = 'Haz clic en cada establecimiento del plano para conocer su nombre, su símbolo y qué se hace allí.';
+          mapHintBar.textContent = '👆 Toca cualquier edificio del plano para explorarlo.';
+          renderMap();
+
+          if (state.selectedExploreId) {
+            const p = getPlaceById(state.selectedExploreId);
+            dynamicArea.innerHTML = `
+              <div class="pop-in bg-gradient-to-br from-white to-sky-50 border-3 border-sky-400 rounded-2xl p-4 shadow-md">
+                <div class="flex items-center gap-3 mb-2">
+                  <div class="w-14 h-14 p-1.5 rounded-2xl bg-white border-2 border-sky-300 flex items-center justify-center shadow-xs">
+                    <span class="w-11 h-11 inline-flex items-center justify-center text-4xl leading-none">${p.symbolEmoji}</span>
+                  </div>
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">
+                      <span>Símbolo: ${p.symbolName}</span>
+                      <span class="w-4 h-4 inline-flex items-center justify-center text-sm leading-none">${p.symbolEmoji}</span>
+                    </span>
+                    <h4 class="text-xl font-bold text-slate-800 mt-0.5">${p.name}</h4>
+                  </div>
+                </div>
+                <p class="text-sm sm:text-base font-bold text-slate-700 leading-snug">${p.description}</p>
+              </div>
+            `;
+          } else {
+            dynamicArea.innerHTML = `
+              <div class="bg-amber-50 border-2 border-dashed border-amber-300 rounded-2xl p-4 text-center text-sm sm:text-base font-bold text-amber-900">
+                👈 Empieza haciendo clic en el <strong>Colegio Bulnes</strong> en el centro del plano.
+              </div>
+            `;
+          }
+
+          const allExplored = state.exploredIds.size === 9;
+          const btnWrap = document.createElement('div');
+          btnWrap.className = 'pt-2';
+          btnWrap.innerHTML = `
+            <button onclick="startLevel1Challenges()" class="btn-3d w-full ${allExplored ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-700' : 'bg-sky-500 hover:bg-sky-600 text-white border-sky-700'} font-display font-bold text-lg py-3 px-5 rounded-2xl border-2">
+              ${allExplored ? '🌟 ¡Listo! Ir a los 4 desafíos del Nivel 1 ➡️' : `Ir a los desafíos (${state.exploredIds.size}/9 explorados) ➡️`}
+            </button>
+          `;
+          dynamicArea.appendChild(btnWrap);
+        } else {
+          const ch = LEVEL_1_CHALLENGES[state.stepIndex];
+          substepBadge.textContent = `Desafío ${state.stepIndex + 1} de ${LEVEL_1_CHALLENGES.length}`;
+          promptEl.textContent = ch.prompt;
+          mapHintBar.textContent = '🎯 Haz clic directamente sobre el lugar correcto en el plano.';
+          renderMap();
+          dynamicArea.innerHTML = `
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 text-sm font-bold text-sky-900 flex items-center gap-2">
+              <span class="text-xl">👆</span>
+              <span>Selecciona el establecimiento directamente en el plano de la izquierda.</span>
+            </div>
+          `;
+        }
+      } else if (state.level === 2) {
+        const q = LEVEL_4_QUESTIONS[state.stepIndex];
+        const targetPlace = getPlaceById(q.targetId);
+        levelBadge.textContent = 'Nivel 2 • Simbología';
+        substepBadge.textContent = `Símbolo ${state.stepIndex + 1} de ${LEVEL_4_QUESTIONS.length}`;
+        titleEl.textContent = 'Descifra los símbolos';
+        promptEl.textContent = q.prompt;
+        mapHintBar.textContent = '🔍 Consulta la leyenda y haz clic en el establecimiento correcto del plano.';
+        renderMap();
+        dynamicArea.innerHTML = `
+          <div class="bg-amber-50 border-3 border-amber-300 rounded-2xl p-4 flex flex-col items-center text-center">
+            <span class="text-xs font-extrabold uppercase text-amber-800 mb-1">Símbolo a descifrar</span>
+            <div class="w-20 h-20 p-2 rounded-2xl bg-white border-2 border-amber-400 shadow-sm flex items-center justify-center mb-1.5">
+              <span class="w-14 h-14 inline-flex items-center justify-center text-5xl leading-none">${targetPlace.symbolEmoji}</span>
+            </div>
+            <span class="font-display font-bold text-lg text-amber-950">${targetPlace.symbolName}</span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-slate-600 text-center">
+            👆 Haz clic sobre el edificio correspondiente en el plano o revisa la <strong>Leyenda del plano</strong> abajo.
+          </p>
+        `;
+      } else if (state.level === 3) {
+        const q = LEVEL_2_QUESTIONS[state.stepIndex];
+        const refPlace = getPlaceById(q.refId);
+        levelBadge.textContent = 'Nivel 3 • Ubicación relativa';
+        substepBadge.textContent = `Pregunta ${state.stepIndex + 1} de ${LEVEL_2_QUESTIONS.length}`;
+        titleEl.textContent = '¿Dónde se encuentra?';
+        promptEl.textContent = q.prompt;
+        mapHintBar.textContent = '🧭 Observa el punto de referencia y haz clic en el lugar correcto del plano.';
+        renderMap({ highlightId: q.refId });
+        dynamicArea.innerHTML = `
+          <div class="bg-violet-50 border-2 border-violet-200 rounded-2xl p-3 text-sm font-bold text-violet-900 flex items-center gap-2.5">
+            <span class="text-xl">📍</span>
+            <span>Punto de referencia marcado en morado: <strong>${refPlace.name}</strong>.</span>
+          </div>
+        `;
+      } else if (state.level === 4) {
+        const q = LEVEL_3_QUESTIONS[state.stepIndex];
+        levelBadge.textContent = 'Nivel 4 • Puntos de referencia';
+        substepBadge.textContent = `Pregunta ${state.stepIndex + 1} de ${LEVEL_3_QUESTIONS.length}`;
+        titleEl.textContent = 'Encuentra los puntos de referencia';
+        promptEl.textContent = q.prompt;
+        mapHintBar.textContent = '👀 Mira el plano para ayudarte y elige una de las 3 alternativas.';
+        renderMap();
+        const optsHtml = q.options.map(opt => `
+          <button onclick="handleLevel3Option('${opt.replace(/'/g, "\'")}')" class="btn-3d w-full text-left bg-white hover:bg-violet-50 border-3 border-violet-300 hover:border-violet-500 text-slate-800 font-extrabold text-base sm:text-lg py-3.5 px-4 rounded-2xl flex items-center justify-between">
+            <span>${opt}</span>
+            <span class="text-violet-500 text-xl">🔘</span>
+          </button>
+        `).join('');
+        dynamicArea.innerHTML = `<p class="text-xs font-extrabold uppercase text-slate-500">Elige la respuesta correcta:</p><div class="space-y-2.5">${optsHtml}</div>`;
+      } else if (state.level === 5) {
+        const m = LEVEL_5_MISSIONS[state.stepIndex];
+        const targetPlace = getPlaceById(m.targetId);
+        levelBadge.textContent = 'Nivel 5 • Orientación y recorridos';
+        substepBadge.textContent = m.missionLabel || `Misión ${state.stepIndex + 1} de ${LEVEL_5_MISSIONS.length}`;
+        titleEl.textContent = m.title;
+        promptEl.textContent = m.prompt;
+
+        if (m.type === 'move') {
+          state.streetPos = { ...m.startSidewalk };
+          state.streetPath = [{ ...m.startSidewalk }];
+          state.explorerFacing = 'up';
+          state.arrivedTargetId = null;
+          mapHintBar.textContent = '🚶 Camina por las veredas usando las flechas (o tu teclado) hasta el punto rojo del destino.';
+          renderMap({ showExplorer: true });
+
+          const instructionBoxHtml = m.hideInstructionBox ? '' : `
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-sm sm:text-base font-extrabold text-amber-950 leading-snug mb-3">
+              ¿Qué debes hacer? Usa las flechas para caminar por las veredas hasta el punto rojo de <strong>${targetPlace.name}</strong>.
+            </div>
+          `;
+
+          dynamicArea.innerHTML = `
+            ${instructionBoxHtml}
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 text-center">
+              ${m.withMom ? `
+                <div class="mb-2.5 inline-flex items-center gap-2 bg-rose-50 border-2 border-rose-200 px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold text-rose-800">
+                  <span class="text-lg">🧒👩</span>
+                  <span>José caminando junto a su mamá</span>
+                </div>
+              ` : ''}
+              ${m.companionGroup === 'fernanda_abuelo' ? `
+                <div class="mb-2.5 inline-flex items-center gap-2 bg-fuchsia-50 border-2 border-fuchsia-200 px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold text-fuchsia-800">
+                  <span class="text-lg">👧👴</span>
+                  <span>Fernanda y su abuelo</span>
+                </div>
+              ` : ''}
+              <p class="text-xs font-extrabold uppercase text-sky-800 mb-2">Controles para caminar por las veredas</p>
+              <div class="grid grid-cols-3 gap-2 max-w-[230px] mx-auto">
+                <div></div>
+                <button onclick="moveExplorer('up')" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-700 rounded-2xl py-3 text-2xl font-bold" aria-label="Caminar hacia arriba">⬆️</button>
+                <div></div>
+                <button onclick="moveExplorer('left')" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-700 rounded-2xl py-3 text-2xl font-bold" aria-label="Caminar hacia la izquierda">⬅️</button>
+                <button onclick="resetExplorerMission()" class="btn-3d bg-amber-200 hover:bg-amber-300 text-amber-900 border-2 border-amber-500 rounded-2xl py-2 text-xs font-extrabold" title="Volver al punto de partida de esta misión">
+                  🔄<br>Inicio
+                </button>
+                <button onclick="moveExplorer('right')" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-700 rounded-2xl py-3 text-2xl font-bold" aria-label="Caminar hacia la derecha">➡️</button>
+                <div></div>
+                <button onclick="moveExplorer('down')" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white border-2 border-sky-700 rounded-2xl py-3 text-2xl font-bold" aria-label="Caminar hacia abajo">⬇️</button>
+                <div></div>
+              </div>
+              <div class="mt-3 bg-white rounded-xl border border-sky-200 p-2 text-xs sm:text-sm font-extrabold text-slate-700 space-y-1">
+                <p id="explorer-location-status">
+                  📍 Estás en: <span class="text-amber-700">${getSidewalkLabel(state.streetPos.r, state.streetPos.c)}</span>
+                </p>
+                <p id="explorer-steps-count" class="text-sky-700">👣 Pasos dados: 0</p>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    /* =========================================================================
+       9. MANEJADORES DE INTERACCIÓN POR NIVEL
+       ========================================================================= */
+    function handleMapClick(placeId) {
+      if (state.awaitingNext) return;
+      const place = getPlaceById(placeId);
+      if (!place) return;
+
+      if (state.level === 1) {
+        if (state.l1Phase === 'explore') {
+          sfxClick();
+          state.exploredIds.add(placeId);
+          state.selectedExploreId = placeId;
+          renderCurrentStep();
+        } else {
+          const ch = LEVEL_1_CHALLENGES[state.stepIndex];
+          if (placeId === ch.targetId) {
+            renderMap({ correctId: placeId });
+            showSuccessFeedback(`¡Has seleccionado ${place.name}!`, advanceStep);
+          } else {
+            renderMap({ wrongId: placeId });
+            showHintFeedback(ch.hint);
+          }
+        }
+      } else if (state.level === 2) {
+        const q = LEVEL_4_QUESTIONS[state.stepIndex];
+        if (placeId === q.targetId) {
+          renderMap({ correctId: placeId });
+          showSuccessFeedback(`¡Exacto! El símbolo "${place.symbolName}" representa a ${place.name}.`, advanceStep);
+        } else {
+          renderMap({ wrongId: placeId });
+          showHintFeedback(q.hint);
+        }
+      } else if (state.level === 3) {
+        const q = LEVEL_2_QUESTIONS[state.stepIndex];
+        if (placeId === q.targetId) {
+          renderMap({ correctId: placeId, highlightId: q.refId });
+          showSuccessFeedback(q.extraSuccess || `¡Correcto! Ese lugar es ${place.name}.`, advanceStep);
+        } else {
+          renderMap({ wrongId: placeId, highlightId: q.refId });
+          showHintFeedback(q.hint);
+        }
+      } else if (state.level === 4) {
+        sfxClick();
+        const q = LEVEL_3_QUESTIONS[state.stepIndex];
+        if (q.options.includes(place.name)) handleLevel3Option(place.name);
+      }
+    }
+
+    function startLevel1Challenges() {
+      sfxClick();
+      state.l1Phase = 'challenge';
+      state.stepIndex = 0;
+      renderCurrentStep();
+    }
+
+    function handleLevel3Option(selectedOption) {
+      if (state.awaitingNext) return;
+      const q = LEVEL_3_QUESTIONS[state.stepIndex];
+      if (selectedOption === q.correctOption) {
+        renderMap({ correctId: q.highlightId });
+        showSuccessFeedback(`¡Excelente! La respuesta correcta es ${q.correctOption}.`, advanceStep);
+      } else {
+        showHintFeedback(q.hint);
+      }
+    }
+
+    function resetExplorerMission() {
+      if (state.awaitingNext) return;
+      sfxClick();
+      const m = LEVEL_5_MISSIONS[state.stepIndex];
+      if (!m || m.type !== 'move') return;
+      state.streetPos = { ...m.startSidewalk };
+      state.streetPath = [{ ...m.startSidewalk }];
+      state.explorerFacing = 'up';
+      state.arrivedTargetId = null;
+      hideFeedback();
+      renderMap({ showExplorer: true });
+      const statusEl = document.getElementById('explorer-location-status');
+      const stepsEl = document.getElementById('explorer-steps-count');
+      if (statusEl) {
+        statusEl.innerHTML = `📍 Estás en: <span class="text-amber-700">${getSidewalkLabel(state.streetPos.r, state.streetPos.c)}</span>`;
+      }
+      if (stepsEl) {
+        stepsEl.textContent = '👣 Pasos dados: 0';
+      }
+    }
+
+    function moveExplorer(direction) {
+      if (state.awaitingNext) return;
+      const m = LEVEL_5_MISSIONS[state.stepIndex];
+      if (!m || m.type !== 'move') return;
+
+      const next = { ...state.streetPos };
+      if (direction === 'up') next.r--;
+      if (direction === 'down') next.r++;
+      if (direction === 'left') next.c--;
+      if (direction === 'right') next.c++;
+
+      if (!isValidOrthogonalSidewalkMove(state.streetPos, next)) {
+        state.streetPos = { ...m.startSidewalk };
+        state.streetPath = [{ ...m.startSidewalk }];
+        state.explorerFacing = 'up';
+        state.arrivedTargetId = null;
+        renderMap({ showExplorer: true });
+        const statusEl = document.getElementById('explorer-location-status');
+        const stepsEl = document.getElementById('explorer-steps-count');
+        if (statusEl) {
+          statusEl.innerHTML = `📍 Estás en: <span class="text-amber-700">${getSidewalkLabel(state.streetPos.r, state.streetPos.c)}</span>`;
+        }
+        if (stepsEl) {
+          stepsEl.textContent = '👣 Pasos dados: 0';
+        }
+        showHintFeedback('¡Solo puedes caminar por las veredas! Volviste al punto de inicio de esta misión. Inténtalo de nuevo.');
+        return;
+      }
+
+      sfxClick();
+      state.explorerFacing = direction;
+      state.streetPos = { ...next };
+      state.streetPath.push({ ...next });
+
+      const statusEl = document.getElementById('explorer-location-status');
+      const stepsEl = document.getElementById('explorer-steps-count');
+      if (statusEl) {
+        statusEl.innerHTML = `📍 Estás en: <span class="text-sky-700">${getSidewalkLabel(next.r, next.c)}</span>`;
+      }
+      if (stepsEl) {
+        stepsEl.textContent = `👣 Pasos dados: ${state.streetPath.length - 1}`;
+      }
+
+      const assignedGoal = m.goalNode || ENTRY_SIDEWALK_NODES[m.targetId];
+      const reachedExactGoal = assignedGoal && next.r === assignedGoal.r && next.c === assignedGoal.c;
+      const targetPlace = getPlaceById(m.targetId);
+
+      if (reachedExactGoal) {
+        state.arrivedTargetId = m.targetId;
+        renderMap({ correctId: m.targetId, showExplorer: true });
+        let msg = `¡Llegaste por la vereda exactamente a la entrada de ${targetPlace.name}!`;
+        if (m.showSequenceSummary && m.summarySteps) {
+          msg += ` ${m.summaryTitle}: ${m.summarySteps.join(' → ')}.`;
+        }
+        showSuccessFeedback(msg, advanceStep);
+      } else {
+        state.arrivedTargetId = null;
+        if (state.streetPath.length - 1 >= m.expectedSteps + 2) {
+          state.streetPos = { ...m.startSidewalk };
+          state.streetPath = [{ ...m.startSidewalk }];
+          state.explorerFacing = 'up';
+          renderMap({ showExplorer: true });
+          if (statusEl) {
+            statusEl.innerHTML = `📍 Estás en: <span class="text-amber-700">${getSidewalkLabel(state.streetPos.r, state.streetPos.c)}</span>`;
+          }
+          if (stepsEl) {
+            stepsEl.textContent = '👣 Pasos dados: 0';
+          }
+          const retryMsg = m.hideInstructionBox
+            ? 'Ese no era el camino correcto. Volviste al punto de inicio. ¡Inténtalo de nuevo!'
+            : `Ese no era el camino correcto. Volviste al punto de inicio. ¡Inténtalo de nuevo! ${m.hint}`;
+          showHintFeedback(retryMsg);
+        } else {
+          renderMap({ showExplorer: true });
+        }
+      }
+    }
+
+    function advanceStep() {
+      if (state.level === 1) {
+        if (state.stepIndex + 1 < LEVEL_1_CHALLENGES.length) {
+          state.stepIndex++;
+          renderCurrentStep();
+        } else {
+          completeCurrentLevel(1, '¡Completaste el Nivel 1!', 'Conociste todos los establecimientos alrededor del Colegio Bulnes.');
+        }
+      } else if (state.level === 2) {
+        if (state.stepIndex + 1 < LEVEL_4_QUESTIONS.length) {
+          state.stepIndex++;
+          renderCurrentStep();
+        } else {
+          completeCurrentLevel(2, '¡Completaste el Nivel 2!', 'Descifraste toda la simbología pictórica del plano.');
+        }
+      } else if (state.level === 3) {
+        if (state.stepIndex + 1 < LEVEL_2_QUESTIONS.length) {
+          state.stepIndex++;
+          renderCurrentStep();
+        } else {
+          completeCurrentLevel(3, '¡Completaste el Nivel 3!', 'Aprendiste a ubicarte usando arriba, abajo, izquierda, derecha, cerca y lejos.');
+        }
+      } else if (state.level === 4) {
+        if (state.stepIndex + 1 < LEVEL_3_QUESTIONS.length) {
+          state.stepIndex++;
+          renderCurrentStep();
+        } else {
+          completeCurrentLevel(4, '¡Completaste el Nivel 4!', 'Identificaste muy bien los puntos de referencia y los lugares a localizar.');
+        }
+      } else if (state.level === 5) {
+        if (state.stepIndex + 1 < LEVEL_5_MISSIONS.length) {
+          state.stepIndex++;
+          renderCurrentStep();
+        } else {
+          completeCurrentLevel(5, '¡Completaste el Nivel 5!', '¡Guiaste a los personajes por todo el barrio y dominaste la orientación espacial!');
+        }
+      }
+    }
+
+    function completeCurrentLevel(lvlNum, modalTitle, modalDesc) {
+      if (!state.completedLevels.has(lvlNum)) {
+        state.completedLevels.add(lvlNum);
+        state.starsEarned = state.completedLevels.size;
+      }
+      updateHUD();
+      sfxLevelStar();
+      launchConfetti(75);
+      document.getElementById('lvl-modal-title').textContent = modalTitle;
+      document.getElementById('lvl-modal-desc').textContent = modalDesc;
+      document.getElementById('level-complete-modal').classList.remove('hidden');
+    }
+
+    function proceedAfterLevelComplete() {
+      sfxClick();
+      document.getElementById('level-complete-modal').classList.add('hidden');
+      if (state.level < 5) { state.level++; state.stepIndex = 0; renderCurrentStep(); }
+      else showFinalScreen();
+    }
+
+    function goBack() {
+      sfxClick();
+      if (state.screen === 'final') {
+        document.getElementById('screen-final').classList.add('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        state.screen = 'game';
+        state.level = 5;
+        state.stepIndex = LEVEL_5_MISSIONS.length - 1;
+        renderCurrentStep();
+        return;
+      }
+
+      if (state.level === 1) {
+        if (state.l1Phase === 'challenge') {
+          if (state.stepIndex > 0) state.stepIndex--;
+          else state.l1Phase = 'explore';
+          renderCurrentStep();
+        } else {
+          document.getElementById('screen-game').classList.add('hidden');
+          document.getElementById('screen-welcome').classList.remove('hidden');
+          document.getElementById('hud-stats').classList.add('hidden');
+          document.getElementById('stars-badge').classList.add('hidden');
+          document.getElementById('btn-back').classList.add('hidden');
+          document.getElementById('btn-restart').classList.add('hidden');
+          state.screen = 'welcome';
+        }
+      } else {
+        if (state.stepIndex > 0) state.stepIndex--;
+        else {
+          state.level--;
+          if (state.level === 1) { state.l1Phase = 'challenge'; state.stepIndex = LEVEL_1_CHALLENGES.length - 1; }
+          else if (state.level === 2) state.stepIndex = LEVEL_4_QUESTIONS.length - 1;
+          else if (state.level === 3) state.stepIndex = LEVEL_2_QUESTIONS.length - 1;
+          else if (state.level === 4) state.stepIndex = LEVEL_3_QUESTIONS.length - 1;
+        }
+        renderCurrentStep();
+      }
+    }
+
+    function showFinalScreen() {
+      state.screen = 'final';
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-final').classList.remove('hidden');
+
+      const totalSteps =
+        LEVEL_1_CHALLENGES.length +
+        LEVEL_2_QUESTIONS.length +
+        LEVEL_3_QUESTIONS.length +
+        LEVEL_4_QUESTIONS.length +
+        LEVEL_5_MISSIONS.length;
+
+      document.getElementById('final-stars').textContent = `${state.starsEarned} / 5`;
+      document.getElementById('final-challenges').textContent = `${totalSteps} / ${totalSteps}`;
+      const pct = Math.min(100, Math.round((state.firstTryCount / totalSteps) * 100));
+      document.getElementById('final-first-try').textContent = `${pct}%`;
+
+      sfxLevelStar();
+      launchConfetti(110);
+    }
+
+    /* =========================================================================
+       11. MODO DOCENTE
+       ========================================================================= */
+    function initTeacherMode() {
+      const btn = document.getElementById('btn-teacher-toggle');
+      if (TEACHER_MODE_ENABLED && btn) btn.classList.remove('hidden');
+    }
+
+    function openTeacherAuthModal() {
+      const modal = document.getElementById('teacher-auth-modal');
+      const input = document.getElementById('teacher-password-input');
+      document.getElementById('teacher-password-error').classList.add('hidden');
+      input.value = '';
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeTeacherAuthModal() {
+      sfxClick();
+      document.getElementById('teacher-auth-modal').classList.add('hidden');
+    }
+
+    function submitTeacherPassword(e) {
+      e.preventDefault();
+      const input = document.getElementById('teacher-password-input');
+      const err = document.getElementById('teacher-password-error');
+      if (input.value.trim().toLowerCase() === TEACHER_PASSWORD) {
+        sfxSuccess();
+        state.teacherUnlocked = true;
+        document.getElementById('teacher-auth-modal').classList.add('hidden');
+        document.getElementById('teacher-bar').classList.remove('hidden');
+        updateTeacherStepInfo();
+      } else {
+        sfxGentleTryAgain();
+        err.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    function toggleTeacherBar() {
+      if (!TEACHER_MODE_ENABLED) return;
+      sfxClick();
+      const bar = document.getElementById('teacher-bar');
+      if (!state.teacherUnlocked && bar.classList.contains('hidden')) {
+        openTeacherAuthModal();
+        return;
+      }
+      bar.classList.toggle('hidden');
+      updateTeacherStepInfo();
+    }
+
+    function getMaxStepsForCurrentLevel() {
+      if (state.level === 1) return state.l1Phase === 'challenge' ? LEVEL_1_CHALLENGES.length : 1;
+      if (state.level === 2) return LEVEL_4_QUESTIONS.length;
+      if (state.level === 3) return LEVEL_2_QUESTIONS.length;
+      if (state.level === 4) return LEVEL_3_QUESTIONS.length;
+      if (state.level === 5) return LEVEL_5_MISSIONS.length;
+      return 1;
+    }
+
+    function updateTeacherStepInfo() {
+      const info = document.getElementById('teacher-step-info');
+      if (!info) return;
+      if (state.screen !== 'game') {
+        info.textContent = state.screen === 'welcome' ? 'Inicio' : 'Final';
+        return;
+      }
+      info.textContent = `N${state.level} • ${state.stepIndex + 1}/${getMaxStepsForCurrentLevel()}`;
+    }
+
+    function ensureGameScreenVisible() {
+      document.getElementById('screen-welcome').classList.add('hidden');
+      document.getElementById('screen-final').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('level-complete-modal').classList.add('hidden');
+      document.getElementById('hud-stats').classList.remove('hidden');
+      document.getElementById('stars-badge').classList.remove('hidden');
+      document.getElementById('btn-back').classList.remove('hidden');
+      document.getElementById('btn-restart').classList.remove('hidden');
+      state.screen = 'game';
+    }
+
+    function teacherJumpTo(levelNum, l1Phase = 'explore') {
+      if (!TEACHER_MODE_ENABLED) return;
+      sfxClick();
+      ensureGameScreenVisible();
+      state.level = levelNum;
+      if (levelNum === 1) state.l1Phase = l1Phase;
+      state.stepIndex = 0;
+      state.awaitingNext = false;
+      state.arrivedTargetId = null;
+      renderLegend();
+      renderCurrentStep();
+      updateTeacherStepInfo();
+    }
+
+    function teacherStepDelta(delta) {
+      if (!TEACHER_MODE_ENABLED) return;
+      if (state.screen !== 'game') { teacherJumpTo(1, 'challenge'); return; }
+      const max = getMaxStepsForCurrentLevel();
+      const next = Math.max(0, Math.min(max - 1, state.stepIndex + delta));
+      if (next !== state.stepIndex) {
+        sfxClick();
+        state.stepIndex = next;
+        state.awaitingNext = false;
+        state.arrivedTargetId = null;
+        renderCurrentStep();
+      }
+      updateTeacherStepInfo();
+    }
+
+    function teacherJumpFinal() {
+      if (!TEACHER_MODE_ENABLED) return;
+      sfxClick();
+      ensureGameScreenVisible();
+      state.starsEarned = 5;
+      showFinalScreen();
+      updateTeacherStepInfo();
+    }
+
+    initTeacherMode();
+
+    document.addEventListener('keydown', (e) => {
+      if (state.screen !== 'game' || state.level !== 5 || state.awaitingNext) return;
+      const m = LEVEL_5_MISSIONS[state.stepIndex];
+      if (!m || m.type !== 'move') return;
+      const keyMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+      if (keyMap[e.key]) { e.preventDefault(); moveExplorer(keyMap[e.key]); }
+    });
+  </script>
+</body>
+</html>
